@@ -152,6 +152,12 @@ from .const import (
     DEFAULT_MANUAL_OVERRIDE_ENABLED,
     DEFAULT_SCHEDULE_PROFILE_ID,
     MANUAL_CHANGE_COMMAND_GRACE,
+    CONF_MANUAL_OVERRIDE_MODE,
+    CONF_MANUAL_OVERRIDE_DURATION,
+    MANUAL_OVERRIDE_MODE_DURATION,
+    DEFAULT_MANUAL_OVERRIDE_MODE,
+    DEFAULT_MANUAL_OVERRIDE_DURATION,
+    CONF_MODE_HYSTERESIS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -520,12 +526,40 @@ class SmartHeatingController:
                     result.append(entity_id)
         return result
 
-    def _room_tolerance(self, room: dict[str, Any], tolerance: float) -> float:
-        """Raumeigene Hysterese, sonst globale Toleranz."""
-        hysteresis = self._safe_float(room.get(CONF_ROOM_HYSTERESIS))
-        if hysteresis is not None and hysteresis > 0:
-            return hysteresis
-        return tolerance
+    def _room_hysteresis(
+        self, room: dict[str, Any], tolerance: float
+    ) -> tuple[float, float]:
+        """Schaltschwellen eines Raums als (start, stop) in °C relativ zum Sollwert.
+
+        Heizen beginnt unter Soll − start und endet bei Soll + stop.
+        start: Raum-Hysterese > Einstellung des Heizmodus > globale Toleranz.
+        stop: Einstellung des Heizmodus, sonst 0. Ein negativer Wert bleibt
+        oberhalb der Startschwelle, damit nicht dauernd ein/aus geschaltet wird.
+        """
+        settings = self.config.get(CONF_MODE_HYSTERESIS)
+        entry = (
+            settings.get(self._get_room_heating_mode(room))
+            if isinstance(settings, dict)
+            else None
+        )
+        if not isinstance(entry, dict):
+            entry = {}
+
+        start = self._safe_float(entry.get("start"))
+        if start is None or start < 0:
+            start = tolerance
+        room_hysteresis = self._safe_float(room.get(CONF_ROOM_HYSTERESIS))
+        if room_hysteresis is not None and room_hysteresis > 0:
+            start = room_hysteresis
+        start = max(0.0, start)
+
+        stop = self._safe_float(entry.get("stop"))
+        if stop is None:
+            stop = 0.0
+        stop = min(stop, 5.0)
+        if stop < 0:
+            stop = min(0.0, max(stop, -start + 0.1))
+        return start, stop
 
     def _is_window_open(self, room: dict[str, Any]) -> bool:
         """Prüfen, ob mindestens ein Fensterkontakt im Raum offen ist."""
@@ -756,6 +790,18 @@ class SmartHeatingController:
             self.config.get(CONF_MANUAL_OVERRIDE_ENABLED, DEFAULT_MANUAL_OVERRIDE_ENABLED)
         )
 
+    def _manual_override_duration(self) -> float | None:
+        """Feste Dauer einer Handverstellung in Sekunden, None = bis zum nächsten Wechsel."""
+        mode = self.config.get(CONF_MANUAL_OVERRIDE_MODE, DEFAULT_MANUAL_OVERRIDE_MODE)
+        if mode != MANUAL_OVERRIDE_MODE_DURATION:
+            return None
+        minutes = self._safe_float(
+            self.config.get(CONF_MANUAL_OVERRIDE_DURATION, DEFAULT_MANUAL_OVERRIDE_DURATION)
+        )
+        if minutes is None or minutes <= 0:
+            minutes = float(DEFAULT_MANUAL_OVERRIDE_DURATION)
+        return minutes * 60.0
+
     def _main_outputs(self) -> set[str]:
         """Hauptthermostat und Heizkreis-Thermostate (keine Raumgeräte)."""
         outputs: set[str] = set()
@@ -831,11 +877,13 @@ class SmartHeatingController:
                 "since": now_ts,
                 "entity_id": entity_id,
             }
+            duration = self._manual_override_duration()
             _LOGGER.info(
-                "Raum %s: am Gerät %s von Hand auf %.1f °C gestellt – gilt bis zum nächsten Wechsel",
+                "Raum %s: am Gerät %s von Hand auf %.1f °C gestellt – gilt %s",
                 room.get("label", room_id),
                 entity_id,
                 target,
+                f"{duration / 60:.0f} min" if duration else "bis zum nächsten Wechsel",
             )
             return
 
@@ -846,7 +894,12 @@ class SmartHeatingController:
         override = self._manual_overrides.get(room_id)
         if override is None:
             return target
-        if not self._manual_override_enabled() or override["period"] != self._target_period_key(room):
+        duration = self._manual_override_duration()
+        if duration is not None:
+            expired = dt_util.now().timestamp() >= float(override["since"]) + duration
+        else:
+            expired = override["period"] != self._target_period_key(room)
+        if not self._manual_override_enabled() or expired:
             self._manual_overrides.pop(room_id, None)
             _LOGGER.info(
                 "Raum %s: manuelle Temperatur beendet, Automatik übernimmt wieder",
@@ -957,9 +1010,11 @@ class SmartHeatingController:
         override = self._manual_overrides.get(room_id)
         if override is None:
             return None
+        duration = self._manual_override_duration()
         return {
             "target": override["target"],
             "since": override["since"],
+            "until": float(override["since"]) + duration if duration else None,
             "entity_id": override.get("entity_id"),
         }
 
@@ -1614,9 +1669,9 @@ class SmartHeatingController:
     def _get_predicted_overshoot(self, room: dict[str, Any], tolerance: float) -> float:
         """Vorhergesagten Overshoot anhand der aktuellen Heizdauer bestimmen.
 
-        Wird auf tolerance * 0.9 begrenzt damit die Stoppbedingung immer
-        oberhalb der Startbedingung liegt und keine sofortige Oszillation
-        entsteht.
+        Wird auf tolerance * 0.9 begrenzt (tolerance = Abstand zwischen Start-
+        und Stoppschwelle), damit die Stoppbedingung immer oberhalb der
+        Startbedingung liegt und keine sofortige Oszillation entsteht.
         """
         start_ts = room.get(CONF_ROOM_CYCLE_START_TS)
         if start_ts is None:
@@ -1798,6 +1853,7 @@ class SmartHeatingController:
         pause_active: bool,
         tolerance: float,
         predicted_overshoot: float = 0.0,
+        stop_offset: float = 0.0,
     ) -> str:
         """Raumzustand bestimmen und nur bei echten Zustandswechseln ändern."""
         current_state = self._room_state.get(room_id, ROOM_STATE_IDLE)
@@ -1842,7 +1898,7 @@ class SmartHeatingController:
                 self._residual_heat_hold_until.pop(room_id, None)
                 return ROOM_STATE_HEATING
 
-        stop_at = target - predicted_overshoot
+        stop_at = target + stop_offset - predicted_overshoot
         if current_state == ROOM_STATE_HEATING and actual >= stop_at:
             if mode == HEATING_MODE_ENERGY:
                 hold_seconds = self._get_energy_residual_heat_hold_seconds()
@@ -2029,10 +2085,10 @@ class SmartHeatingController:
             )
             pause_active = self._window_pause_active(room_id, room)
             mode = self._get_room_heating_mode(room)
-            room_tolerance = self._room_tolerance(room, tolerance)
+            room_tolerance, stop_offset = self._room_hysteresis(room, tolerance)
 
             predicted_overshoot = (
-                self._get_predicted_overshoot(room, room_tolerance)
+                self._get_predicted_overshoot(room, room_tolerance + stop_offset)
                 if mode == HEATING_MODE_ADAPTIVE
                 else 0.0
             )
@@ -2053,6 +2109,7 @@ class SmartHeatingController:
                 pause_active=pause_active,
                 tolerance=room_tolerance,
                 predicted_overshoot=0.0 if minimum_active else predicted_overshoot,
+                stop_offset=stop_offset,
             )
 
             # Außentemperatur-Abschaltung ohne Mindesttemperatur: Heizung

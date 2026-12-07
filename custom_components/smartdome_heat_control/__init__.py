@@ -97,6 +97,18 @@ from .const import (
     DEFAULT_SCHEDULE_PROFILE_ID,
     DEFAULT_SCHEDULE_PROFILE_LABEL,
     SERVICE_CLEAR_MANUAL_OVERRIDE,
+    CONF_MANUAL_OVERRIDE_MODE,
+    CONF_MANUAL_OVERRIDE_DURATION,
+    MANUAL_OVERRIDE_MODE_NEXT_CHANGE,
+    MANUAL_OVERRIDE_MODE_DURATION,
+    DEFAULT_MANUAL_OVERRIDE_DURATION,
+    CONF_MODE_HYSTERESIS,
+    HEATING_MODES,
+    CONF_ROOM_HUMIDITY_SENSOR,
+    CONF_WINDOW_OPEN_DELAY,
+    CONF_WINDOW_CLOSE_DELAY,
+    DEFAULT_WINDOW_OPEN_DELAY,
+    DEFAULT_WINDOW_CLOSE_DELAY,
     CONF_ROOM_CLIMATE_ENTITY,
     CONF_ROOM_USE_CLIMATE,
     CONF_COOLING_ENABLED,
@@ -393,6 +405,7 @@ def _normalize_rooms(rooms: Any) -> dict[str, dict[str, Any]]:
                 room.get(CONF_ROOM_SWITCH_MIN_OFF), DEFAULT_ROOM_SWITCH_MIN_OFF
             ),
             "sensor": room.get("sensor", ""),
+            CONF_ROOM_HUMIDITY_SENSOR: str(room.get(CONF_ROOM_HUMIDITY_SENSOR) or ""),
             # Altes Einzelfeld wird in window_sensors migriert und geleert.
             "window_sensor": "",
             CONF_ROOM_WINDOW_SENSORS: normalize_window_sensors(room),
@@ -481,6 +494,30 @@ def _optional_temperature(value: Any) -> float | None:
         return None
 
 
+def _normalize_mode_hysteresis(value: Any) -> dict[str, dict[str, float | None]]:
+    """Hysterese pro Heizmodus: start ≥ 0 (°C unter Soll), stop −5…5 (°C über Soll)."""
+    source = value if isinstance(value, dict) else {}
+    normalized: dict[str, dict[str, float | None]] = {}
+    for mode in HEATING_MODES:
+        entry = source.get(mode)
+        if not isinstance(entry, dict):
+            entry = {}
+        start = _optional_temperature(entry.get("start"))
+        stop = _optional_temperature(entry.get("stop"))
+        normalized[mode] = {
+            "start": None if start is None else min(5.0, max(0.0, start)),
+            "stop": None if stop is None else min(5.0, max(-5.0, stop)),
+        }
+    return normalized
+
+
+def _normalize_seconds(value: Any, default: int) -> int:
+    try:
+        return max(0, int(float(value)))
+    except (TypeError, ValueError):
+        return int(default)
+
+
 def _normalize_schedule_profiles(profiles: Any) -> dict[str, dict[str, str]]:
     """Zeitplan-Profile normalisieren; das Standard-Profil gibt es immer (zuerst)."""
     normalized: dict[str, dict[str, str]] = {}
@@ -551,6 +588,24 @@ def _normalize_config(cfg: dict[str, Any]) -> dict[str, Any]:
         }
     normalized[CONF_MANUAL_OVERRIDE_ENABLED] = bool(
         normalized.get(CONF_MANUAL_OVERRIDE_ENABLED, DEFAULT_MANUAL_OVERRIDE_ENABLED)
+    )
+    if normalized.get(CONF_MANUAL_OVERRIDE_MODE) not in (
+        MANUAL_OVERRIDE_MODE_NEXT_CHANGE,
+        MANUAL_OVERRIDE_MODE_DURATION,
+    ):
+        normalized[CONF_MANUAL_OVERRIDE_MODE] = MANUAL_OVERRIDE_MODE_NEXT_CHANGE
+    duration = _normalize_seconds(
+        normalized.get(CONF_MANUAL_OVERRIDE_DURATION), DEFAULT_MANUAL_OVERRIDE_DURATION
+    )
+    normalized[CONF_MANUAL_OVERRIDE_DURATION] = duration or DEFAULT_MANUAL_OVERRIDE_DURATION
+    normalized[CONF_MODE_HYSTERESIS] = _normalize_mode_hysteresis(
+        normalized.get(CONF_MODE_HYSTERESIS)
+    )
+    normalized[CONF_WINDOW_OPEN_DELAY] = _normalize_seconds(
+        normalized.get(CONF_WINDOW_OPEN_DELAY), DEFAULT_WINDOW_OPEN_DELAY
+    )
+    normalized[CONF_WINDOW_CLOSE_DELAY] = _normalize_seconds(
+        normalized.get(CONF_WINDOW_CLOSE_DELAY), DEFAULT_WINDOW_CLOSE_DELAY
     )
     normalized.setdefault(CONF_ENERGY_RESIDUAL_HEAT_HOLD, DEFAULT_ENERGY_RESIDUAL_HEAT_HOLD)
     normalized.setdefault(CONF_GLOBAL_TARGET_DAY, DEFAULT_GLOBAL_TARGET_DAY)

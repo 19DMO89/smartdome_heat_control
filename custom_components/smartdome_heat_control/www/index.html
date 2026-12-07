@@ -1250,6 +1250,42 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .tile-humidity {
+      margin-left: 12px;
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: 0;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .tile-temp .tile-humidity small {
+      margin-left: 1px;
+      font-size: 13px;
+    }
+
+    .mode-hysteresis-table {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mode-hysteresis-row {
+      display: grid;
+      grid-template-columns: minmax(90px, 1fr) 1fr 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .mode-hysteresis-head span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .mode-hysteresis-name {
+      font-weight: 600;
+    }
+
     .tile-temp small {
       margin-left: 2px;
       font-size: 16px;
@@ -1654,6 +1690,37 @@
               </div>
               <input id="manual_override_enabled" type="checkbox" />
             </div>
+            <div class="fields" style="margin-top:10px;">
+              <div class="field">
+                <label for="manual_override_mode" data-i18n="manual_override_mode">Handverstellung gilt</label>
+                <select id="manual_override_mode">
+                  <option value="next_change" data-i18n="manual_override_mode_next_change">Bis zum nächsten Wechsel (Zeitplan, Tag/Nacht)</option>
+                  <option value="duration" data-i18n="manual_override_mode_duration">Für eine feste Zeit</option>
+                </select>
+              </div>
+              <div class="field hidden" id="manual_override_duration_field">
+                <label for="manual_override_duration" data-i18n="manual_override_duration">Dauer (min)</label>
+                <input id="manual_override_duration" type="number" min="1" max="1440" step="1" value="120" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Fenster -->
+          <div class="settings-group">
+            <div class="settings-group-label" data-i18n="section_window">Fenster</div>
+            <div class="fields">
+              <div class="field">
+                <label for="window_open_delay" data-i18n="window_open_delay">Heizung aus, wenn Fenster offen seit (s)</label>
+                <input id="window_open_delay" type="number" min="0" max="3600" step="1" value="120" />
+              </div>
+              <div class="field">
+                <label for="window_close_delay" data-i18n="window_close_delay">Weiterheizen, wenn Fenster zu seit (s)</label>
+                <input id="window_close_delay" type="number" min="0" max="3600" step="1" value="60" />
+              </div>
+            </div>
+            <div class="footer-note" style="margin-top:8px;" data-i18n="window_delay_hint">
+              0 = sofort. Gilt für alle Räume mit Fensterkontakt.
+            </div>
           </div>
 
           <!-- Zeitplan-Profile -->
@@ -1819,6 +1886,11 @@
               <div class="field">
                 <label for="tolerance" data-i18n="tolerance">Toleranz (°C)</label>
                 <input id="tolerance" type="number" min="0" step="0.5" />
+              </div>
+              <div class="field full">
+                <label data-i18n="mode_hysteresis">Schaltpunkte pro Heizmodus</label>
+                <div id="mode_hysteresis_table" class="mode-hysteresis-table"></div>
+                <div class="footer-note" style="margin-top:6px;" data-i18n="mode_hysteresis_hint"></div>
               </div>
             </div>
           </div>

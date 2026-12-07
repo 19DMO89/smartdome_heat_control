@@ -72,7 +72,22 @@ const I18N = {
     manual_override_clear: "Back to automatic",
     manual_override_enabled: "Allow adjusting by hand on the thermostat",
     manual_override_enabled_hint:
-      "If someone sets a different temperature on the thermostat or air conditioner, it applies until the next change in the schedule or day/night.",
+      "If someone sets a different temperature on the thermostat or air conditioner by hand, it is kept – how long is set below.",
+    manual_override_mode: "Manual temperature applies",
+    manual_override_mode_next_change: "Until the next change (schedule, day/night)",
+    manual_override_mode_duration: "For a fixed time",
+    manual_override_duration: "Duration (min)",
+    manual_override_banner_until: "Set by hand to {temp} – applies until {time}.",
+    section_window: "Window",
+    window_open_delay: "Turn heating off after window open for (s)",
+    window_close_delay: "Resume heating after window closed for (s)",
+    window_delay_hint: "0 = immediately. Applies to all rooms with a window sensor.",
+    mode_hysteresis: "Switching points per heating mode",
+    mode_hysteresis_start: "Start (°C below target)",
+    mode_hysteresis_stop: "Stop (°C above target)",
+    mode_hysteresis_hint:
+      "Heating starts when the room is colder than target − start and stops at target + stop. Empty start = tolerance, empty stop = 0 (stop exactly at target). Negative stop values end heating before the target. A hysteresis set in the room replaces the start value.",
+    room_humidity_sensor: "Humidity sensor",
     section_schedule_profiles: "Schedules",
     active_schedule_profile: "Active schedule",
     add_schedule_profile: "Add schedule",
@@ -203,7 +218,7 @@ const I18N = {
     room_switch_actuators: "Switch actuators (relay, e.g. floor heating)",
     add_switch_actuator: "Add switch actuator",
     room_switch_actuators_hint: "Switched on/off directly based on the room sensor – a room temperature sensor is required.",
-    room_hysteresis: "Hysteresis (°C, empty = global tolerance)",
+    room_hysteresis: "Hysteresis (°C, empty = heating mode)",
     room_switch_min_on: "Switch actuator: minimum on time (min)",
     room_switch_min_off: "Switch actuator: minimum off time (min)",
     room_sensor: "Room temperature sensor",
@@ -349,7 +364,22 @@ const I18N = {
     manual_override_clear: "Zurück zur Automatik",
     manual_override_enabled: "Von Hand am Thermostat verstellen erlauben",
     manual_override_enabled_hint:
-      "Wird am Thermostat oder an der Klima von Hand eine andere Temperatur eingestellt, gilt sie bis zum nächsten Wechsel im Zeitplan bzw. Tag/Nacht.",
+      "Wird am Thermostat oder an der Klima von Hand eine andere Temperatur eingestellt, wird sie gehalten – wie lange, stellst du darunter ein.",
+    manual_override_mode: "Handverstellung gilt",
+    manual_override_mode_next_change: "Bis zum nächsten Wechsel (Zeitplan, Tag/Nacht)",
+    manual_override_mode_duration: "Für eine feste Zeit",
+    manual_override_duration: "Dauer (min)",
+    manual_override_banner_until: "Von Hand auf {temp} gestellt – gilt bis {time}.",
+    section_window: "Fenster",
+    window_open_delay: "Heizung aus, wenn Fenster offen seit (s)",
+    window_close_delay: "Weiterheizen, wenn Fenster zu seit (s)",
+    window_delay_hint: "0 = sofort. Gilt für alle Räume mit Fensterkontakt.",
+    mode_hysteresis: "Schaltpunkte pro Heizmodus",
+    mode_hysteresis_start: "Heizen ab (°C unter Soll)",
+    mode_hysteresis_stop: "Aus bei (°C über Soll)",
+    mode_hysteresis_hint:
+      "Geheizt wird, wenn der Raum kälter als Soll − „Heizen ab“ ist, und aufgehört bei Soll + „Aus bei“. Leer bei „Heizen ab“ = Toleranz, leer bei „Aus bei“ = 0 (Ende genau beim Sollwert). Negative Werte bei „Aus bei“ beenden das Heizen schon vor dem Sollwert. Eine im Raum eingetragene Hysterese ersetzt „Heizen ab“.",
+    room_humidity_sensor: "Luftfeuchtigkeitssensor",
     section_schedule_profiles: "Zeitpläne",
     active_schedule_profile: "Aktiver Zeitplan",
     add_schedule_profile: "Zeitplan hinzufügen",
@@ -481,7 +511,7 @@ const I18N = {
     room_switch_actuators: "Schalter-Aktoren (Relais, z. B. Fußbodenheizung)",
     add_switch_actuator: "Schalter-Aktor hinzufügen",
     room_switch_actuators_hint: "Werden anhand des Raumsensors direkt ein-/ausgeschaltet – dafür ist ein Raumtemperatursensor nötig.",
-    room_hysteresis: "Hysterese (°C, leer = globale Toleranz)",
+    room_hysteresis: "Hysterese (°C, leer = Heizmodus)",
     room_switch_min_on: "Schalter-Aktor: Mindest-Laufzeit (min)",
     room_switch_min_off: "Schalter-Aktor: Mindest-Pause (min)",
     room_sensor: "Raumtemperatursensor",
@@ -618,6 +648,11 @@ const DEFAULTS = {
   main_sensor: "",
   main_idle_temperature: null,
   manual_override_enabled: false,
+  manual_override_mode: "next_change",
+  manual_override_duration: 120,
+  window_open_delay: 120,
+  window_close_delay: 60,
+  mode_hysteresis: {},
   schedule_profiles: { default: { label: "Standard" } },
   active_schedule_profile: "default",
   boost_delta: 2.0,
@@ -654,6 +689,7 @@ const state = {
   config: structuredClone(DEFAULTS),
   climates: [],
   sensors: [],
+  humiditySensors: [],
   switches: [],
   binarySensors: [],
   allStates: [],
@@ -704,6 +740,12 @@ function initEls() {
     mainIdleTemperatureField: document.getElementById("main_idle_temperature_field"),
     mainIdleTemperature: document.getElementById("main_idle_temperature"),
     manualOverrideEnabled: document.getElementById("manual_override_enabled"),
+    manualOverrideMode: document.getElementById("manual_override_mode"),
+    manualOverrideDuration: document.getElementById("manual_override_duration"),
+    manualOverrideDurationField: document.getElementById("manual_override_duration_field"),
+    windowOpenDelay: document.getElementById("window_open_delay"),
+    windowCloseDelay: document.getElementById("window_close_delay"),
+    modeHysteresisTable: document.getElementById("mode_hysteresis_table"),
     activeScheduleProfile: document.getElementById("active_schedule_profile"),
     scheduleProfilesList: document.getElementById("schedule_profiles_list"),
     addScheduleProfileBtn: document.getElementById("add_schedule_profile"),
@@ -861,6 +903,25 @@ function sortByEntityId(items) {
   return [...items].sort((a, b) => a.entity_id.localeCompare(b.entity_id));
 }
 
+function isHumiditySensor(entity) {
+  if (!entity?.entity_id?.startsWith("sensor.")) return false;
+  if (entity.attributes?.device_class === "humidity") return true;
+  const entityId = entity.entity_id.toLowerCase();
+  const looksLikeHumidity =
+    entityId.includes("humid") || entityId.includes("feucht");
+  return looksLikeHumidity && !Number.isNaN(Number(entity.state));
+}
+
+function getSensorHumidity(sensorId) {
+  if (!sensorId) return null;
+  const value = Number(findState(sensorId)?.state);
+  return Number.isFinite(value) ? value : null;
+}
+
+function formatHumidity(value) {
+  return `${Math.round(value)} %`;
+}
+
 function isTemperatureSensor(entity) {
   // climate entities with current_temperature attribute can be used as sensors
   if (entity?.entity_id?.startsWith("climate.")) {
@@ -992,6 +1053,7 @@ function normalizeRoom(roomId, room) {
     switch_min_on: Math.max(0, normalizeNumber(room?.switch_min_on, 5)),
     switch_min_off: Math.max(0, normalizeNumber(room?.switch_min_off, 5)),
     sensor: typeof room?.sensor === "string" ? room.sensor : "",
+    humidity_sensor: typeof room?.humidity_sensor === "string" ? room.humidity_sensor : "",
     window_sensor:
       typeof room?.window_sensor === "string" ? room.window_sensor : "",
     window_sensors: (() => {
@@ -1044,6 +1106,68 @@ function normalizeRoom(roomId, room) {
     climate_preset: typeof room?.climate_preset === "string" ? room.climate_preset : "",
     climate_hvac_mode: typeof room?.climate_hvac_mode === "string" ? room.climate_hvac_mode : "cool",
   };
+}
+
+const HYSTERESIS_MODES = ["comfort", "balanced", "energy", "adaptive"];
+
+function normalizeModeHysteresis(value) {
+  const source = value && typeof value === "object" ? value : {};
+  const clamp = (number, min, max) =>
+    number === null ? null : Math.min(max, Math.max(min, number));
+  const result = {};
+  for (const mode of HYSTERESIS_MODES) {
+    const entry = source[mode] && typeof source[mode] === "object" ? source[mode] : {};
+    result[mode] = {
+      start: clamp(normalizeOptionalNumber(entry.start), 0, 5),
+      stop: clamp(normalizeOptionalNumber(entry.stop), -5, 5),
+    };
+  }
+  return result;
+}
+
+function renderModeHysteresis() {
+  const container = els.modeHysteresisTable;
+  if (!container) return;
+  const cfg = state.config;
+  const value = (number) => (number === null || number === undefined ? "" : String(number));
+  const rows = HYSTERESIS_MODES.map((mode) => {
+    const entry = cfg.mode_hysteresis?.[mode] || {};
+    return `
+      <div class="mode-hysteresis-row" data-mode="${mode}">
+        <span class="mode-hysteresis-name">${escapeHtml(t(`mode_${mode}`))}</span>
+        <input class="mode-hyst-start" type="number" min="0" max="5" step="0.1"
+          placeholder="${escapeHtml(String(cfg.tolerance))}" value="${escapeHtml(value(entry.start))}" />
+        <input class="mode-hyst-stop" type="number" min="-5" max="5" step="0.1"
+          placeholder="0" value="${escapeHtml(value(entry.stop))}" />
+      </div>`;
+  }).join("");
+  container.innerHTML = `
+    <div class="mode-hysteresis-row mode-hysteresis-head">
+      <span></span>
+      <span>${escapeHtml(t("mode_hysteresis_start"))}</span>
+      <span>${escapeHtml(t("mode_hysteresis_stop"))}</span>
+    </div>${rows}`;
+}
+
+function collectModeHysteresis() {
+  const container = els.modeHysteresisTable;
+  if (!container) return state.config.mode_hysteresis;
+  const result = {};
+  container.querySelectorAll(".mode-hysteresis-row[data-mode]").forEach((row) => {
+    result[row.dataset.mode] = {
+      start: normalizeOptionalNumber(row.querySelector(".mode-hyst-start")?.value),
+      stop: normalizeOptionalNumber(row.querySelector(".mode-hyst-stop")?.value),
+    };
+  });
+  return normalizeModeHysteresis(result);
+}
+
+function updateManualOverrideModeVisibility() {
+  if (!els.manualOverrideDurationField) return;
+  els.manualOverrideDurationField.classList.toggle(
+    "hidden",
+    els.manualOverrideMode?.value !== "duration"
+  );
 }
 
 function normalizeCircuit(circuitId, circuit) {
@@ -1132,6 +1256,21 @@ function normalizeConfig(input) {
   cfg.circuits = normalizedCircuits;
 
   cfg.manual_override_enabled = cfg.manual_override_enabled === true;
+  cfg.manual_override_mode =
+    cfg.manual_override_mode === "duration" ? "duration" : "next_change";
+  cfg.manual_override_duration = Math.max(
+    1,
+    Math.round(normalizeNumber(cfg.manual_override_duration, DEFAULTS.manual_override_duration))
+  );
+  cfg.window_open_delay = Math.max(
+    0,
+    Math.round(normalizeNumber(cfg.window_open_delay, DEFAULTS.window_open_delay))
+  );
+  cfg.window_close_delay = Math.max(
+    0,
+    Math.round(normalizeNumber(cfg.window_close_delay, DEFAULTS.window_close_delay))
+  );
+  cfg.mode_hysteresis = normalizeModeHysteresis(cfg.mode_hysteresis);
   cfg.schedule_profiles = normalizeScheduleProfiles(cfg.schedule_profiles);
   if (!cfg.schedule_profiles[cfg.active_schedule_profile]) {
     cfg.active_schedule_profile = DEFAULT_PROFILE_ID;
@@ -1952,6 +2091,10 @@ async function loadAllStates() {
     state.allStates.filter((item) => isTemperatureSensor(item))
   );
 
+  state.humiditySensors = sortByEntityId(
+    state.allStates.filter((item) => isHumiditySensor(item))
+  );
+
   state.switches = sortByEntityId(
     state.allStates.filter((item) => item.entity_id?.startsWith("switch."))
   );
@@ -1997,6 +2140,14 @@ function renderGlobalSettings() {
   if (els.manualOverrideEnabled) {
     els.manualOverrideEnabled.checked = cfg.manual_override_enabled === true;
   }
+  if (els.manualOverrideMode) els.manualOverrideMode.value = cfg.manual_override_mode;
+  if (els.manualOverrideDuration) {
+    els.manualOverrideDuration.value = String(cfg.manual_override_duration);
+  }
+  updateManualOverrideModeVisibility();
+  if (els.windowOpenDelay) els.windowOpenDelay.value = String(cfg.window_open_delay);
+  if (els.windowCloseDelay) els.windowCloseDelay.value = String(cfg.window_close_delay);
+  renderModeHysteresis();
   renderScheduleProfiles();
   if (els.mainIdleTemperature) {
     els.mainIdleTemperature.value =
@@ -2349,6 +2500,14 @@ function createRoomCard(roomId, room) {
         <div class="room-sensor-picker"></div>
       </div>
 
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span>${escapeHtml(t("room_humidity_sensor"))}</span>
+          <span class="label-live room-humidity-live"></span>
+        </label>
+        <div class="room-humidity-picker"></div>
+      </div>
+
       <div class="field full">
         <label>${escapeHtml(t("room_window_sensor"))}</label>
         <div class="room-window-sensors-list"></div>
@@ -2576,6 +2735,16 @@ function createRoomCard(roomId, room) {
     onChange: () => {},
   });
 
+  createEntityPicker({
+    container: wrapper.querySelector(".room-humidity-picker"),
+    pickerId: `room_${roomId}_humidity_picker`,
+    items: state.humiditySensors,
+    getItems: () => state.humiditySensors,
+    selectedValue: room.humidity_sensor || "",
+    emptyLabel: t("select_not_set"),
+    onChange: () => updateRoomLiveState(),
+  });
+
   const climatePickerContainer = wrapper.querySelector(".room-climate-entity-picker");
   const useClimateToggleWrap = wrapper.querySelector(".room-use-climate-toggle");
   const coolingSettingsWrap = wrapper.querySelector(".room-cooling-settings");
@@ -2740,7 +2909,8 @@ function getRoomTileInfo(roomId, room) {
     else if (live.outdoor_minimum_active) note = t("note_minimum");
   }
 
-  const status = (cls, icon, label) => ({ cls, icon, label, actual, target, note });
+  const humidity = getSensorHumidity(room.humidity_sensor);
+  const status = (cls, icon, label) => ({ cls, icon, label, actual, target, note, humidity });
 
   if (!room.enabled) return status("off", "", t("status_disabled"));
   if (state.config.enabled === false) return status("off", "", t("status_control_off"));
@@ -2785,7 +2955,11 @@ function roomTileHtml(room, info) {
   return `
     <div class="tile-name">${escapeHtml(room.label)}</div>
     <div class="tile-reading">
-      <div class="tile-temp">${temp}<small>°C</small></div>
+      <div class="tile-temp">${temp}<small>°C</small>${
+        info.humidity !== null && info.humidity !== undefined
+          ? `<span class="tile-humidity" title="${escapeHtml(t("room_humidity_sensor"))}">💧${Math.round(info.humidity)}<small>%</small></span>`
+          : ""
+      }</div>
       <div class="tile-target">${escapeHtml(t("tile_target"))} ${target}${note}</div>
     </div>
     <div class="tile-foot">
@@ -3041,7 +3215,11 @@ function updateEditHeader() {
   const target = Number.isFinite(info.target)
     ? ` · ${t("tile_target")} ${formatTileTemperature(info.target)}`
     : "";
-  els.editModalLive.textContent = editSession.isNew ? "" : `${actual}${target} · ${info.label}`;
+  const humidity =
+    info.humidity !== null && info.humidity !== undefined ? ` · 💧 ${formatHumidity(info.humidity)}` : "";
+  els.editModalLive.textContent = editSession.isNew
+    ? ""
+    : `${actual}${humidity}${target} · ${info.label}`;
 }
 
 function updateManualBanner(override) {
@@ -3049,7 +3227,17 @@ function updateManualBanner(override) {
   const active = Boolean(override && Number.isFinite(Number(override.target)));
   els.editManualBanner.classList.toggle("hidden", !active);
   if (active && els.editManualText) {
-    els.editManualText.textContent = t("manual_override_banner").replace(
+    const until = Number(override.until);
+    const text = Number.isFinite(until) && until > 0
+      ? t("manual_override_banner_until").replace(
+          "{time}",
+          new Date(until * 1000).toLocaleTimeString(UI_LANG, {
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        )
+      : t("manual_override_banner");
+    els.editManualText.textContent = text.replace(
       "{temp}",
       formatTileTemperature(Number(override.target))
     );
@@ -3284,6 +3472,20 @@ function updateRoomLiveState() {
       }
     }
 
+    const humidityLive = node.querySelector(".room-humidity-live");
+    if (humidityLive) {
+      const humidityId =
+        getEntityPickerValue(`room_${roomId}_humidity_picker`) || room.humidity_sensor;
+      const humidity = getSensorHumidity(humidityId);
+      if (humidity !== null) {
+        humidityLive.textContent = formatHumidity(humidity);
+        humidityLive.dataset.entity = humidityId;
+      } else {
+        humidityLive.textContent = "";
+        delete humidityLive.dataset.entity;
+      }
+    }
+
     // live sensor label: current measured temperature
     const sensorLive = node.querySelector(".room-sensor-live");
     if (sensorLive) {
@@ -3332,6 +3534,29 @@ function collectFormState() {
   if (els.manualOverrideEnabled) {
     cfg.manual_override_enabled = els.manualOverrideEnabled.checked;
   }
+  if (els.manualOverrideMode) {
+    cfg.manual_override_mode =
+      els.manualOverrideMode.value === "duration" ? "duration" : "next_change";
+  }
+  if (els.manualOverrideDuration) {
+    cfg.manual_override_duration = Math.max(
+      1,
+      Math.round(normalizeNumber(els.manualOverrideDuration.value, DEFAULTS.manual_override_duration))
+    );
+  }
+  if (els.windowOpenDelay) {
+    cfg.window_open_delay = Math.max(
+      0,
+      Math.round(normalizeNumber(els.windowOpenDelay.value, DEFAULTS.window_open_delay))
+    );
+  }
+  if (els.windowCloseDelay) {
+    cfg.window_close_delay = Math.max(
+      0,
+      Math.round(normalizeNumber(els.windowCloseDelay.value, DEFAULTS.window_close_delay))
+    );
+  }
+  cfg.mode_hysteresis = collectModeHysteresis();
   if (els.activeScheduleProfile?.value) {
     cfg.active_schedule_profile = els.activeScheduleProfile.value;
   }
@@ -3415,6 +3640,7 @@ function collectFormState() {
       switch_min_on: node.querySelector(".room-switch-min-on")?.value || undefined,
       switch_min_off: node.querySelector(".room-switch-min-off")?.value || undefined,
       sensor: getEntityPickerValue(`room_${roomId}_sensor_picker`) || "",
+      humidity_sensor: getEntityPickerValue(`room_${roomId}_humidity_picker`) || "",
       window_sensors: [...node.querySelectorAll(".room-window-sensor-row")].map(
         (row) => getEntityPickerValue(row.dataset.wsPickerId)
       ).filter(Boolean),
@@ -3499,6 +3725,7 @@ function addRoom() {
     switch_min_on: 5,
     switch_min_off: 5,
     sensor: "",
+    humidity_sensor: "",
     window_sensor: "",
     window_sensors: [],
     control_profile: "standard",
@@ -4287,6 +4514,12 @@ function bindScheduleEvents() {
     );
   }
   if (els.addScheduleProfileBtn) els.addScheduleProfileBtn.addEventListener("click", addScheduleProfile);
+  els.manualOverrideMode?.addEventListener("change", updateManualOverrideModeVisibility);
+  els.tolerance?.addEventListener("input", () => {
+    els.modeHysteresisTable?.querySelectorAll(".mode-hyst-start").forEach((input) => {
+      input.placeholder = els.tolerance.value || "";
+    });
+  });
   if (els.editManualClear) els.editManualClear.addEventListener("click", clearManualOverrideForEditedRoom);
 
   if (els.scheduleModal) {
@@ -4388,6 +4621,10 @@ function updateStateInMemory(entity) {
 
   state.sensors = sortByEntityId(
     state.allStates.filter((item) => isTemperatureSensor(item))
+  );
+
+  state.humiditySensors = sortByEntityId(
+    state.allStates.filter((item) => isHumiditySensor(item))
   );
 
   state.switches = sortByEntityId(

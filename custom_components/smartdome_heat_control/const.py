@@ -48,6 +48,7 @@ CONF_ROOM_LABEL = "label"
 CONF_ROOM_AREA_ID = "area_id"
 CONF_ROOM_THERMOSTAT = "thermostat"
 CONF_ROOM_SENSOR = "sensor"
+CONF_ROOM_HUMIDITY_SENSOR = "humidity_sensor"
 CONF_ROOM_TARGET_DAY = "target_day"
 CONF_ROOM_TARGET_NIGHT = "target_night"
 CONF_ROOM_DAY_START = "day_start"
@@ -120,6 +121,13 @@ CONF_MANUAL_OVERRIDE_ENABLED = "manual_override_enabled"
 DEFAULT_MANUAL_OVERRIDE_ENABLED = False
 # Änderungen so kurz nach einem eigenen Befehl gelten nicht als manuell (s)
 MANUAL_CHANGE_COMMAND_GRACE = 120
+# Wie lange eine Handverstellung gilt: bis zum nächsten Wechsel oder feste Dauer
+CONF_MANUAL_OVERRIDE_MODE = "manual_override_mode"
+CONF_MANUAL_OVERRIDE_DURATION = "manual_override_duration"  # Minuten
+MANUAL_OVERRIDE_MODE_NEXT_CHANGE = "next_change"
+MANUAL_OVERRIDE_MODE_DURATION = "duration"
+DEFAULT_MANUAL_OVERRIDE_MODE = MANUAL_OVERRIDE_MODE_NEXT_CHANGE
+DEFAULT_MANUAL_OVERRIDE_DURATION = 120
 SERVICE_CLEAR_MANUAL_OVERRIDE = "clear_manual_override"
 
 DEFAULT_ROOM_WEEKLY_SCHEDULE = {
@@ -146,6 +154,10 @@ HEATING_MODES = [
 ]
 
 DEFAULT_HEATING_MODE = HEATING_MODE_BALANCED
+
+# Hysterese pro Heizmodus: {modus: {"start": °C unter Soll, "stop": °C über Soll}}
+# start leer = globale Toleranz, stop leer = 0 (Ende genau beim Sollwert)
+CONF_MODE_HYSTERESIS = "mode_hysteresis"
 
 # Adaptive defaults
 DEFAULT_ADAPTIVE_OVERSHOOT = 0.3
