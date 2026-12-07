@@ -101,6 +101,20 @@ CONF_CIRCUIT_MAIN_SWITCH = "main_switch"
 
 CONTROL_TYPE_THERMOSTAT = "thermostat"
 CONTROL_TYPE_SWITCH = "switch"
+# Wärmepumpe: läuft durch, nur die Heizkurve wird je nach Raumbedarf verschoben
+CONTROL_TYPE_HEAT_PUMP = "heat_pump"
+
+# Wärmepumpen-Modus (nur globale Heizpumpensteuerung)
+CONF_HEAT_PUMP_OFFSET_ENTITY = "heat_pump_offset_entity"  # number/input_number
+CONF_HEAT_PUMP_OFFSET_IDLE = "heat_pump_offset_idle"  # Verschiebung ohne Bedarf
+CONF_HEAT_PUMP_OFFSET_DEMAND = "heat_pump_offset_demand"  # Verschiebung bei Bedarf
+CONF_HEAT_PUMP_MIN_ROOMS = "heat_pump_min_rooms"  # ab so vielen Räumen mit Bedarf
+CONF_HEAT_PUMP_INTERVAL = "heat_pump_interval"  # Minuten zwischen Änderungen
+DEFAULT_HEAT_PUMP_OFFSET_IDLE = 0.0
+DEFAULT_HEAT_PUMP_OFFSET_DEMAND = 1.0
+DEFAULT_HEAT_PUMP_MIN_ROOMS = 1
+DEFAULT_HEAT_PUMP_INTERVAL = 30
+HEAT_PUMP_OFFSET_DOMAINS = ("number", "input_number")
 
 DEFAULT_MAIN_CONTROL_TYPE = CONTROL_TYPE_THERMOSTAT
 

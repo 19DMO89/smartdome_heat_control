@@ -104,6 +104,15 @@ from .const import (
     DEFAULT_MANUAL_OVERRIDE_DURATION,
     CONF_MODE_HYSTERESIS,
     HEATING_MODES,
+    CONF_HEAT_PUMP_OFFSET_ENTITY,
+    CONF_HEAT_PUMP_OFFSET_IDLE,
+    CONF_HEAT_PUMP_OFFSET_DEMAND,
+    CONF_HEAT_PUMP_MIN_ROOMS,
+    CONF_HEAT_PUMP_INTERVAL,
+    DEFAULT_HEAT_PUMP_OFFSET_IDLE,
+    DEFAULT_HEAT_PUMP_OFFSET_DEMAND,
+    DEFAULT_HEAT_PUMP_MIN_ROOMS,
+    DEFAULT_HEAT_PUMP_INTERVAL,
     CONF_ROOM_HUMIDITY_SENSOR,
     CONF_WINDOW_OPEN_DELAY,
     CONF_WINDOW_CLOSE_DELAY,
@@ -235,6 +244,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             domain_data["config"],
             room_states=room_states,
             room_status=controller.get_panel_room_status(),
+            heat_pump_status=controller.get_heat_pump_status(),
         )
 
     controller.set_state_callback(_on_room_states_updated)
@@ -566,6 +576,7 @@ def _normalize_config(cfg: dict[str, Any]) -> dict[str, Any]:
     # Live-Status gehört nicht in die gespeicherte Konfiguration.
     normalized.pop("room_states", None)
     normalized.pop("room_status", None)
+    normalized.pop("heat_pump_status", None)
     normalized.setdefault(DATA_ENABLED, DEFAULT_ENABLED)
     normalized.setdefault(CONF_MAIN_CONTROL_TYPE, DEFAULT_MAIN_CONTROL_TYPE)
     normalized.setdefault(CONF_MAIN_SWITCH, "")
@@ -603,6 +614,21 @@ def _normalize_config(cfg: dict[str, Any]) -> dict[str, Any]:
     normalized[CONF_MANUAL_OVERRIDE_DURATION] = duration or DEFAULT_MANUAL_OVERRIDE_DURATION
     normalized[CONF_MODE_HYSTERESIS] = _normalize_mode_hysteresis(
         normalized.get(CONF_MODE_HYSTERESIS)
+    )
+    normalized[CONF_HEAT_PUMP_OFFSET_ENTITY] = str(
+        normalized.get(CONF_HEAT_PUMP_OFFSET_ENTITY) or ""
+    )
+    for key, default, low, high in (
+        (CONF_HEAT_PUMP_OFFSET_IDLE, DEFAULT_HEAT_PUMP_OFFSET_IDLE, -10.0, 10.0),
+        (CONF_HEAT_PUMP_OFFSET_DEMAND, DEFAULT_HEAT_PUMP_OFFSET_DEMAND, -10.0, 10.0),
+    ):
+        value = _optional_temperature(normalized.get(key))
+        normalized[key] = default if value is None else min(high, max(low, value))
+    normalized[CONF_HEAT_PUMP_MIN_ROOMS] = max(
+        1, _normalize_seconds(normalized.get(CONF_HEAT_PUMP_MIN_ROOMS), DEFAULT_HEAT_PUMP_MIN_ROOMS)
+    )
+    normalized[CONF_HEAT_PUMP_INTERVAL] = _normalize_seconds(
+        normalized.get(CONF_HEAT_PUMP_INTERVAL), DEFAULT_HEAT_PUMP_INTERVAL
     )
     normalized[CONF_WINDOW_OPEN_DELAY] = _normalize_seconds(
         normalized.get(CONF_WINDOW_OPEN_DELAY), DEFAULT_WINDOW_OPEN_DELAY
@@ -866,6 +892,7 @@ def _push_state(
     cfg: dict[str, Any],
     room_states: dict[str, str] | None = None,
     room_status: dict[str, dict[str, Any]] | None = None,
+    heat_pump_status: dict[str, Any] | None = None,
 ) -> None:
     """Globalen UI-State aktualisieren."""
     state_cfg = _normalize_config(cfg)
@@ -873,6 +900,8 @@ def _push_state(
         state_cfg["room_states"] = room_states
     if room_status is not None:
         state_cfg["room_status"] = room_status
+    if heat_pump_status is not None:
+        state_cfg["heat_pump_status"] = heat_pump_status
 
     hass.states.async_set(
         f"{DOMAIN}.config",

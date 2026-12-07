@@ -1866,6 +1866,7 @@
                 <select id="main_control_type">
                   <option value="thermostat" data-i18n="control_type_thermostat">Thermostat</option>
                   <option value="switch" data-i18n="control_type_switch">Smarter Schalter (Switch)</option>
+                  <option value="heat_pump" data-i18n="control_type_heat_pump">Wärmepumpe (Heizkurve verschieben)</option>
                 </select>
               </div>
               <div class="field" id="main_thermostat_field">
@@ -1904,6 +1905,34 @@
                   Leer lassen: Mindesttemperatur des Thermostats.
                 </div>
               </div>
+            </div>
+            <div id="heat_pump_fields" class="hidden" style="margin-top:12px;">
+              <div class="fields">
+                <div class="field full">
+                  <label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span data-i18n="heat_pump_offset_entity">Heizkurven-Verschiebung (Zahl-Entität)</span>
+                    <span id="global_heat_pump_live" class="label-live"></span>
+                  </label>
+                  <div id="heat_pump_offset_picker"></div>
+                </div>
+                <div class="field">
+                  <label for="heat_pump_offset_demand" data-i18n="heat_pump_offset_demand">Verschiebung bei Heizbedarf (°C)</label>
+                  <input id="heat_pump_offset_demand" type="number" min="-10" max="10" step="0.5" value="1" />
+                </div>
+                <div class="field">
+                  <label for="heat_pump_offset_idle" data-i18n="heat_pump_offset_idle">Verschiebung ohne Heizbedarf (°C)</label>
+                  <input id="heat_pump_offset_idle" type="number" min="-10" max="10" step="0.5" value="0" />
+                </div>
+                <div class="field">
+                  <label for="heat_pump_min_rooms" data-i18n="heat_pump_min_rooms">Anheben ab so vielen Räumen mit Bedarf</label>
+                  <input id="heat_pump_min_rooms" type="number" min="1" max="50" step="1" value="1" />
+                </div>
+                <div class="field">
+                  <label for="heat_pump_interval" data-i18n="heat_pump_interval">Mindestabstand zwischen Änderungen (min)</label>
+                  <input id="heat_pump_interval" type="number" min="0" max="240" step="5" value="30" />
+                </div>
+              </div>
+              <div class="footer-note" style="margin-top:8px;" data-i18n="heat_pump_hint"></div>
             </div>
           </div>
 
@@ -2185,7 +2214,16 @@
               <li><strong>Steuertyp Smarter Schalter:</strong> Ein Schalter (z. B. Shelly) wird bei Wärmebedarf ein- und ohne Bedarf ausgeschaltet.</li>
               <li><strong>Temperatursensor:</strong> Optional. Wird als Ausgangswert genutzt, wenn der Regler selbst ungenau misst.</li>
               <li><strong>Temperatur ohne Heizbedarf:</strong> Darauf geht das Hauptthermostat, wenn kein Raum Wärme braucht. Leer = Mindesttemperatur des Geräts.</li>
+              <li><strong>Steuertyp Wärmepumpe:</strong> Die Wärmepumpe läuft durch und wird nie ein- oder ausgeschaltet. Verschoben wird nur ihre Heizkurve – über eine Zahl-Entität der Wärmepumpe (oft „Heizkurve Niveau“, „Parallelverschiebung“ oder „Offset“ genannt).</li>
             </ul>
+            <p><strong>Einstellungen im Wärmepumpen-Modus:</strong></p>
+            <ul>
+              <li><strong>Verschiebung bei Heizbedarf:</strong> Darauf wird die Heizkurve gestellt, wenn genug Räume zu kalt sind (Standard +1 °C).</li>
+              <li><strong>Verschiebung ohne Heizbedarf:</strong> Darauf steht sie, wenn alle Räume warm sind (Standard 0 °C; negativ = etwas sparsamer).</li>
+              <li><strong>Anheben ab so vielen Räumen mit Bedarf:</strong> Bei 1 reicht ein kalter Raum. Höhere Werte verhindern, dass ein einzelner Raum das ganze Haus wärmer macht.</li>
+              <li><strong>Mindestabstand zwischen Änderungen:</strong> So lange wird nach einer Änderung mindestens gewartet (Standard 30 min), damit die Wärmepumpe ruhig läuft. Geänderte Einstellungen gelten nach dem Speichern sofort.</li>
+            </ul>
+            <div class="help-tip">💡 Für Wärmepumpen eignet sich der Heizmodus <strong>Comfort</strong>: Die Ventile bleiben offen und regeln selbst, statt ganz zuzugehen. Stellt man die Verschiebung an der Wärmepumpe von Hand um, setzt die Integration sie nach dem Mindestabstand wieder auf ihren Wert. Wird die Steuerung ausgeschaltet, geht die Heizkurve zurück auf „ohne Heizbedarf“. Die globale Kachel zeigt die aktuelle Verschiebung und wie viele Räume gerade Wärme brauchen.</div>
           </div>
 
           <div class="help-section">
@@ -2386,7 +2424,16 @@
               <li><strong>Control type Smart switch:</strong> A switch (e.g. Shelly) is turned on when heat is needed and off when it is not.</li>
               <li><strong>Temperature sensor:</strong> Optional. Used as the reference when the controller's own measurement is inaccurate.</li>
               <li><strong>Temperature without heat demand:</strong> The main thermostat is set to this when no room needs heat. Empty = the device's minimum temperature.</li>
+              <li><strong>Control type Heat pump:</strong> The heat pump keeps running and is never switched on or off. Only its heating curve is shifted – via a number entity of the heat pump (often called “heating curve level”, “parallel shift” or “offset”).</li>
             </ul>
+            <p><strong>Settings in heat pump mode:</strong></p>
+            <ul>
+              <li><strong>Shift with heat demand:</strong> The heating curve is set to this when enough rooms are too cold (default +1 °C).</li>
+              <li><strong>Shift without heat demand:</strong> Where it stays when all rooms are warm (default 0 °C; negative = a little more economical).</li>
+              <li><strong>Raise from this many rooms with heat demand:</strong> At 1, a single cold room is enough. Higher values stop one room from making the whole house warmer.</li>
+              <li><strong>Minimum time between changes:</strong> How long to wait at least after a change (default 30 min) so the heat pump runs smoothly. Changed settings apply right after saving.</li>
+            </ul>
+            <div class="help-tip">💡 The <strong>Comfort</strong> heating mode suits heat pumps: the valves stay open and regulate themselves instead of closing completely. If the shift is changed by hand on the heat pump, the integration resets it after the minimum time. When control is switched off, the heating curve returns to “without heat demand”. The global tile shows the current shift and how many rooms need heat.</div>
           </div>
 
           <div class="help-section">

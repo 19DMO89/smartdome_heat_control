@@ -159,6 +159,17 @@ from .const import (
     DEFAULT_MANUAL_OVERRIDE_DURATION,
     CONF_MODE_HYSTERESIS,
     DEFAULT_MODE_IDLE_BELOW,
+    CONTROL_TYPE_HEAT_PUMP,
+    CONF_HEAT_PUMP_OFFSET_ENTITY,
+    CONF_HEAT_PUMP_OFFSET_IDLE,
+    CONF_HEAT_PUMP_OFFSET_DEMAND,
+    CONF_HEAT_PUMP_MIN_ROOMS,
+    CONF_HEAT_PUMP_INTERVAL,
+    DEFAULT_HEAT_PUMP_OFFSET_IDLE,
+    DEFAULT_HEAT_PUMP_OFFSET_DEMAND,
+    DEFAULT_HEAT_PUMP_MIN_ROOMS,
+    DEFAULT_HEAT_PUMP_INTERVAL,
+    HEAT_PUMP_OFFSET_DOMAINS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -235,6 +246,10 @@ class SmartHeatingController:
         # Von Hand am Gerät eingestellte Raumtemperatur, gilt bis zum nächsten
         # Wechsel: {room_id: {"target", "period", "since", "entity_id"}}
         self._manual_overrides: dict[str, dict[str, Any]] = {}
+        # Wärmepumpen-Modus: Zeitpunkt der letzten Änderung und Anzeige-Status
+        self._heat_pump_changed_at: float | None = None
+        self._heat_pump_status: dict[str, Any] | None = None
+        self._heat_pump_config_sig: tuple[Any, ...] | None = None
 
         self._apply_config_defaults()
 
@@ -316,6 +331,7 @@ class SmartHeatingController:
         self._enabled = enabled
 
         if not enabled:
+            self._restore_heat_pump_idle()
             self._reset_runtime_states()
             self._restore_non_boost_targets()
             self._unsubscribe_all()
@@ -1244,6 +1260,150 @@ class SmartHeatingController:
         base = max(readings) if readings else fallback_target
         target = base + max(boost_delta, MIN_MAIN_BOOST_DELTA)
         return min(target, self._climate_max_temp(entity_id))
+
+    # --- Wärmepumpen-Modus ------------------------------------------------
+
+    def _control_heat_pump(
+        self,
+        rooms: dict[str, dict[str, Any]],
+        global_room_states: dict[str, dict[str, Any]],
+    ) -> None:
+        """Heizkurve der Wärmepumpe je nach Raumbedarf verschieben.
+
+        Die Wärmepumpe wird nie aus- oder eingeschaltet. Brauchen mindestens
+        „heat_pump_min_rooms“ Räume Wärme, gilt die Verschiebung bei Bedarf,
+        sonst die ohne Bedarf. Zwischen zwei Änderungen liegt mindestens
+        „heat_pump_interval“, damit die Wärmepumpe ruhig durchläuft.
+        """
+        entity_id = self._as_entity_id(self.config.get(CONF_HEAT_PUMP_OFFSET_ENTITY))
+        demand_rooms = sum(
+            1
+            for rid, rs in global_room_states.items()
+            if self._room_needs_heat(rooms[rid], rs)
+        )
+        min_rooms = self._safe_float(
+            self.config.get(CONF_HEAT_PUMP_MIN_ROOMS, DEFAULT_HEAT_PUMP_MIN_ROOMS)
+        )
+        min_rooms = max(1, int(min_rooms if min_rooms is not None else DEFAULT_HEAT_PUMP_MIN_ROOMS))
+        demand = demand_rooms >= min_rooms
+
+        key, default = (
+            (CONF_HEAT_PUMP_OFFSET_DEMAND, DEFAULT_HEAT_PUMP_OFFSET_DEMAND)
+            if demand
+            else (CONF_HEAT_PUMP_OFFSET_IDLE, DEFAULT_HEAT_PUMP_OFFSET_IDLE)
+        )
+        wanted = self._safe_float(self.config.get(key, default))
+        if wanted is None:
+            wanted = float(default)
+
+        interval = self._safe_float(
+            self.config.get(CONF_HEAT_PUMP_INTERVAL, DEFAULT_HEAT_PUMP_INTERVAL)
+        )
+        interval_s = max(0.0, interval if interval is not None else DEFAULT_HEAT_PUMP_INTERVAL) * 60.0
+
+        # Geänderte Einstellungen gelten sofort, ohne die Wartezeit abzuwarten.
+        config_sig = tuple(
+            self.config.get(k)
+            for k in (
+                CONF_HEAT_PUMP_OFFSET_ENTITY,
+                CONF_HEAT_PUMP_OFFSET_IDLE,
+                CONF_HEAT_PUMP_OFFSET_DEMAND,
+                CONF_HEAT_PUMP_MIN_ROOMS,
+                CONF_HEAT_PUMP_INTERVAL,
+            )
+        )
+        if config_sig != self._heat_pump_config_sig:
+            self._heat_pump_config_sig = config_sig
+            self._heat_pump_changed_at = None
+
+        status: dict[str, Any] = {
+            "entity_id": entity_id or None,
+            "demand": demand,
+            "demand_rooms": demand_rooms,
+            "total_rooms": len(global_room_states),
+            "min_rooms": min_rooms,
+            "wanted": wanted,
+            "current": None,
+            "next_change_at": None,
+            "available": False,
+        }
+        self._heat_pump_status = status
+
+        if not entity_id or entity_id.split(".", 1)[0] not in HEAT_PUMP_OFFSET_DOMAINS:
+            return
+        state = self.hass.states.get(entity_id)
+        if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return
+        status["available"] = True
+
+        attrs = state.attributes or {}
+        low = self._safe_float(attrs.get("min"))
+        high = self._safe_float(attrs.get("max"))
+        step = self._safe_float(attrs.get("step"))
+        if step and step > 0:
+            wanted = round(round(wanted / step) * step, 4)
+        if low is not None:
+            wanted = max(low, wanted)
+        if high is not None:
+            wanted = min(high, wanted)
+        status["wanted"] = wanted
+
+        current = self._safe_float(state.state)
+        status["current"] = current
+        if current is not None and abs(current - wanted) < 0.01:
+            return
+
+        now_ts = dt_util.now().timestamp()
+        if self._heat_pump_changed_at is not None:
+            next_at = self._heat_pump_changed_at + interval_s
+            if now_ts < next_at:
+                status["next_change_at"] = next_at
+                return
+
+        self._heat_pump_changed_at = now_ts
+        self._desired_targets[entity_id] = wanted
+        _LOGGER.info(
+            "Wärmepumpe: Heizkurve %s auf %s (Räume mit Bedarf: %s)",
+            entity_id,
+            wanted,
+            demand_rooms,
+        )
+        self.hass.async_create_task(
+            self.hass.services.async_call(
+                entity_id.split(".", 1)[0],
+                "set_value",
+                {"entity_id": entity_id, "value": wanted},
+                blocking=True,
+            )
+        )
+
+    def _restore_heat_pump_idle(self) -> None:
+        """Beim Abschalten der Steuerung die Heizkurve auf „ohne Bedarf“ zurückstellen."""
+        if self.config.get(CONF_MAIN_CONTROL_TYPE) != CONTROL_TYPE_HEAT_PUMP:
+            return
+        entity_id = self._as_entity_id(self.config.get(CONF_HEAT_PUMP_OFFSET_ENTITY))
+        if not entity_id or entity_id.split(".", 1)[0] not in HEAT_PUMP_OFFSET_DOMAINS:
+            return
+        idle = self._safe_float(
+            self.config.get(CONF_HEAT_PUMP_OFFSET_IDLE, DEFAULT_HEAT_PUMP_OFFSET_IDLE)
+        )
+        self.hass.async_create_task(
+            self.hass.services.async_call(
+                entity_id.split(".", 1)[0],
+                "set_value",
+                {
+                    "entity_id": entity_id,
+                    "value": idle if idle is not None else DEFAULT_HEAT_PUMP_OFFSET_IDLE,
+                },
+                blocking=True,
+            )
+        )
+        self._heat_pump_changed_at = None
+        self._heat_pump_status = None
+
+    def get_heat_pump_status(self) -> dict[str, Any] | None:
+        """Status des Wärmepumpen-Modus für das Panel (None = nicht aktiv)."""
+        return dict(self._heat_pump_status) if self._heat_pump_status else None
 
     def _resend_if_main_target_lost(self, entity_id: str) -> None:
         """Sollwert des Hauptthermostats erneut senden, wenn das Gerät ihn verloren hat.
@@ -2326,12 +2486,19 @@ class SmartHeatingController:
             if not multi_circuit or rooms[rid].get(CONF_ROOM_CIRCUIT_ID) not in circuits
         }
 
-        if global_room_states or not multi_circuit:
+        main_control_type = self.config.get(CONF_MAIN_CONTROL_TYPE, "thermostat")
+        if main_control_type == CONTROL_TYPE_HEAT_PUMP:
+            self._control_heat_pump(rooms, global_room_states)
+        else:
+            self._heat_pump_status = None
+
+        if main_control_type != CONTROL_TYPE_HEAT_PUMP and (
+            global_room_states or not multi_circuit
+        ):
             any_room_needs_heat = any(
                 self._room_needs_heat(rooms[rid], rs)
                 for rid, rs in global_room_states.items()
             )
-            main_control_type = self.config.get(CONF_MAIN_CONTROL_TYPE, "thermostat")
             if main_control_type == CONTROL_TYPE_SWITCH:
                 main_entity = self._as_entity_id(self.config.get(CONF_MAIN_SWITCH))
             else:

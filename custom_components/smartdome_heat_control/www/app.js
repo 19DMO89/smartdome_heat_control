@@ -94,6 +94,18 @@ const I18N = {
     err_no_token: "No access token available",
     err_no_websocket: "WebSocket connection not available",
     room_humidity_sensor: "Humidity sensor",
+    control_type_heat_pump: "Heat pump (shift heating curve)",
+    heat_pump_offset_entity: "Heating curve shift (number entity)",
+    heat_pump_offset_idle: "Shift without heat demand (°C)",
+    heat_pump_offset_demand: "Shift with heat demand (°C)",
+    heat_pump_min_rooms: "Raise from this many rooms with heat demand",
+    heat_pump_interval: "Minimum time between changes (min)",
+    heat_pump_hint:
+      "The heat pump keeps running and is never switched off. Depending on how many rooms need heat, only its heating curve is shifted – e.g. +1 °C when rooms are cold, 0 °C when all are warm. The radiator valves regulate the rooms; the Comfort heating mode keeps them open.",
+    heat_pump_live: "now {value}",
+    tile_heat_pump: "Heat pump",
+    tile_heat_pump_value: "{value} · {count} of {total} rooms",
+    tile_heat_pump_unavailable: "not available",
     section_schedule_profiles: "Schedules",
     active_schedule_profile: "Active schedule",
     add_schedule_profile: "Add schedule",
@@ -392,6 +404,18 @@ const I18N = {
     err_no_token: "Kein Zugriffstoken verfügbar",
     err_no_websocket: "WebSocket-Verbindung nicht verfügbar",
     room_humidity_sensor: "Luftfeuchtigkeitssensor",
+    control_type_heat_pump: "Wärmepumpe (Heizkurve verschieben)",
+    heat_pump_offset_entity: "Heizkurven-Verschiebung (Zahl-Entität)",
+    heat_pump_offset_idle: "Verschiebung ohne Heizbedarf (°C)",
+    heat_pump_offset_demand: "Verschiebung bei Heizbedarf (°C)",
+    heat_pump_min_rooms: "Anheben ab so vielen Räumen mit Bedarf",
+    heat_pump_interval: "Mindestabstand zwischen Änderungen (min)",
+    heat_pump_hint:
+      "Die Wärmepumpe läuft durch und wird nie ausgeschaltet. Je nachdem, wie viele Räume Wärme brauchen, wird nur ihre Heizkurve verschoben – z. B. +1 °C, wenn Räume zu kalt sind, 0 °C, wenn alle warm sind. Die Räume regeln die Heizkörperventile; der Heizmodus Comfort hält sie dabei offen.",
+    heat_pump_live: "aktuell {value}",
+    tile_heat_pump: "Wärmepumpe",
+    tile_heat_pump_value: "{value} · {count} von {total} Räumen",
+    tile_heat_pump_unavailable: "nicht erreichbar",
     section_schedule_profiles: "Zeitpläne",
     active_schedule_profile: "Aktiver Zeitplan",
     add_schedule_profile: "Zeitplan hinzufügen",
@@ -659,6 +683,11 @@ const DEFAULTS = {
   main_switch: "",
   main_sensor: "",
   main_idle_temperature: null,
+  heat_pump_offset_entity: "",
+  heat_pump_offset_idle: 0,
+  heat_pump_offset_demand: 1,
+  heat_pump_min_rooms: 1,
+  heat_pump_interval: 30,
   manual_override_enabled: false,
   manual_override_mode: "next_change",
   manual_override_duration: 120,
@@ -702,6 +731,8 @@ const state = {
   climates: [],
   sensors: [],
   humiditySensors: [],
+  numbers: [],
+  heatPumpStatus: null,
   switches: [],
   binarySensors: [],
   allStates: [],
@@ -750,6 +781,13 @@ function initEls() {
     mainSensorField: document.getElementById("main_sensor_field"),
     mainSensorPicker: document.getElementById("main_sensor_picker"),
     mainIdleTemperatureField: document.getElementById("main_idle_temperature_field"),
+    heatPumpFields: document.getElementById("heat_pump_fields"),
+    heatPumpPicker: document.getElementById("heat_pump_offset_picker"),
+    heatPumpLive: document.getElementById("global_heat_pump_live"),
+    heatPumpOffsetIdle: document.getElementById("heat_pump_offset_idle"),
+    heatPumpOffsetDemand: document.getElementById("heat_pump_offset_demand"),
+    heatPumpMinRooms: document.getElementById("heat_pump_min_rooms"),
+    heatPumpInterval: document.getElementById("heat_pump_interval"),
     mainIdleTemperature: document.getElementById("main_idle_temperature"),
     manualOverrideEnabled: document.getElementById("manual_override_enabled"),
     manualOverrideMode: document.getElementById("manual_override_mode"),
@@ -1239,8 +1277,24 @@ function normalizeConfig(input) {
   };
 
   cfg.enabled = cfg.enabled !== false;
-  cfg.main_control_type =
-    cfg.main_control_type === "switch" ? "switch" : "thermostat";
+  cfg.main_control_type = ["switch", "heat_pump"].includes(cfg.main_control_type)
+    ? cfg.main_control_type
+    : "thermostat";
+  cfg.heat_pump_offset_entity =
+    typeof cfg.heat_pump_offset_entity === "string" ? cfg.heat_pump_offset_entity : "";
+  cfg.heat_pump_offset_idle = normalizeNumber(cfg.heat_pump_offset_idle, DEFAULTS.heat_pump_offset_idle);
+  cfg.heat_pump_offset_demand = normalizeNumber(
+    cfg.heat_pump_offset_demand,
+    DEFAULTS.heat_pump_offset_demand
+  );
+  cfg.heat_pump_min_rooms = Math.max(
+    1,
+    Math.round(normalizeNumber(cfg.heat_pump_min_rooms, DEFAULTS.heat_pump_min_rooms))
+  );
+  cfg.heat_pump_interval = Math.max(
+    0,
+    Math.round(normalizeNumber(cfg.heat_pump_interval, DEFAULTS.heat_pump_interval))
+  );
   cfg.main_thermostat =
     typeof cfg.main_thermostat === "string" ? cfg.main_thermostat : "";
   cfg.main_switch =
@@ -2138,6 +2192,14 @@ async function loadAllStates() {
     state.allStates.filter((item) => isHumiditySensor(item))
   );
 
+  state.numbers = sortByEntityId(
+    state.allStates.filter(
+      (item) =>
+        item.entity_id?.startsWith("number.") ||
+        item.entity_id?.startsWith("input_number.")
+    )
+  );
+
   state.switches = sortByEntityId(
     state.allStates.filter((item) => item.entity_id?.startsWith("switch."))
   );
@@ -2163,15 +2225,39 @@ async function loadConfig() {
   );
   state.config = normalizeConfig(entity?.attributes || {});
   state.roomStatus = entity?.attributes?.room_status || {};
+  state.heatPumpStatus = entity?.attributes?.heat_pump_status || null;
 }
 
 function updateMainControlTypeVisibility(type) {
   const isSwitch = type === "switch";
-  if (els.mainThermostatField) els.mainThermostatField.style.display = isSwitch ? "none" : "";
+  const isHeatPump = type === "heat_pump";
+  const isThermostat = !isSwitch && !isHeatPump;
+  if (els.mainThermostatField) els.mainThermostatField.style.display = isThermostat ? "" : "none";
   if (els.mainSwitchField) els.mainSwitchField.style.display = isSwitch ? "" : "none";
-  if (els.mainSensorField) els.mainSensorField.style.display = isSwitch ? "none" : "";
+  if (els.mainSensorField) els.mainSensorField.style.display = isThermostat ? "" : "none";
   if (els.mainIdleTemperatureField) {
-    els.mainIdleTemperatureField.style.display = isSwitch ? "none" : "";
+    els.mainIdleTemperatureField.style.display = isThermostat ? "" : "none";
+  }
+  if (els.heatPumpFields) els.heatPumpFields.classList.toggle("hidden", !isHeatPump);
+}
+
+function formatSignedTemperature(value) {
+  if (!Number.isFinite(value)) return "–";
+  const text = formatTileTemperature(Math.abs(value));
+  return `${value > 0 ? "+" : value < 0 ? "−" : "±"}${text}`;
+}
+
+function updateHeatPumpLive() {
+  const live = els.heatPumpLive;
+  if (!live) return;
+  const entityId = getEntityPickerValue("global_heat_pump_picker") || state.config.heat_pump_offset_entity;
+  const value = Number(findState(entityId)?.state);
+  if (entityId && Number.isFinite(value)) {
+    live.textContent = t("heat_pump_live").replace("{value}", formatSignedTemperature(value));
+    live.dataset.entity = entityId;
+  } else {
+    live.textContent = "";
+    delete live.dataset.entity;
   }
 }
 
@@ -2249,6 +2335,23 @@ function renderGlobalSettings() {
     emptyLabel: t("select_choose"),
     onChange: () => {},
   });
+
+  if (els.heatPumpPicker) {
+    createEntityPicker({
+      container: els.heatPumpPicker,
+      pickerId: "global_heat_pump_picker",
+      items: state.numbers,
+      getItems: () => state.numbers,
+      selectedValue: cfg.heat_pump_offset_entity,
+      emptyLabel: t("select_choose"),
+      onChange: () => updateHeatPumpLive(),
+    });
+  }
+  if (els.heatPumpOffsetIdle) els.heatPumpOffsetIdle.value = String(cfg.heat_pump_offset_idle);
+  if (els.heatPumpOffsetDemand) els.heatPumpOffsetDemand.value = String(cfg.heat_pump_offset_demand);
+  if (els.heatPumpMinRooms) els.heatPumpMinRooms.value = String(cfg.heat_pump_min_rooms);
+  if (els.heatPumpInterval) els.heatPumpInterval.value = String(cfg.heat_pump_interval);
+  updateHeatPumpLive();
 
   createEntityPicker({
     container: els.mainSensorPicker,
@@ -3045,6 +3148,7 @@ function globalTileHtml() {
       ${outdoorRow}
       <dt>${escapeHtml(t("tile_heating_mode"))}</dt>
       <dd>${escapeHtml(t(`mode_${cfg.heating_mode}`))}</dd>
+      ${heatPumpTileRow(cfg)}
       ${
         Object.keys(cfg.schedule_profiles || {}).length > 1
           ? `<dt>${escapeHtml(t("tile_schedule_profile"))}</dt><dd>${escapeHtml(
@@ -3055,6 +3159,22 @@ function globalTileHtml() {
     </dl>
     <div class="tile-foot"><span class="tile-pill">${escapeHtml(running)}</span></div>
   `;
+}
+
+function heatPumpTileRow(cfg) {
+  if (cfg.main_control_type !== "heat_pump") return "";
+  const hp = state.heatPumpStatus;
+  const current = Number(findState(cfg.heat_pump_offset_entity)?.state);
+  let value;
+  if (!cfg.heat_pump_offset_entity || !Number.isFinite(current)) {
+    value = t("tile_heat_pump_unavailable");
+  } else {
+    value = t("tile_heat_pump_value")
+      .replace("{value}", formatSignedTemperature(current))
+      .replace("{count}", String(hp?.demand_rooms ?? 0))
+      .replace("{total}", String(hp?.total_rooms ?? 0));
+  }
+  return `<dt>${escapeHtml(t("tile_heat_pump"))}</dt><dd>${escapeHtml(value)}</dd>`;
 }
 
 function setTileContent(tile, className, ariaLabel, html) {
@@ -3473,6 +3593,7 @@ function bindEditModalEvents() {
 }
 
 function updateRoomLiveState() {
+  updateHeatPumpLive();
   const roomNodes = els.roomsContainer.querySelectorAll(".room");
 
   for (const node of roomNodes) {
@@ -3568,6 +3689,30 @@ function collectFormState() {
 
   cfg.enabled = els.enabled.checked;
   cfg.main_control_type = els.mainControlType?.value || "thermostat";
+  if (els.heatPumpPicker) {
+    cfg.heat_pump_offset_entity = getEntityPickerValue("global_heat_pump_picker") || "";
+  }
+  if (els.heatPumpOffsetIdle) {
+    cfg.heat_pump_offset_idle = normalizeNumber(els.heatPumpOffsetIdle.value, DEFAULTS.heat_pump_offset_idle);
+  }
+  if (els.heatPumpOffsetDemand) {
+    cfg.heat_pump_offset_demand = normalizeNumber(
+      els.heatPumpOffsetDemand.value,
+      DEFAULTS.heat_pump_offset_demand
+    );
+  }
+  if (els.heatPumpMinRooms) {
+    cfg.heat_pump_min_rooms = Math.max(
+      1,
+      Math.round(normalizeNumber(els.heatPumpMinRooms.value, DEFAULTS.heat_pump_min_rooms))
+    );
+  }
+  if (els.heatPumpInterval) {
+    cfg.heat_pump_interval = Math.max(
+      0,
+      Math.round(normalizeNumber(els.heatPumpInterval.value, DEFAULTS.heat_pump_interval))
+    );
+  }
   cfg.main_thermostat = getEntityPickerValue("global_main_thermostat_picker");
   cfg.main_switch = getEntityPickerValue("global_main_switch_picker");
   cfg.main_sensor = getEntityPickerValue("global_main_sensor_picker");
@@ -3746,6 +3891,7 @@ function collectFormState() {
   // Live-Status gehört nicht in die gespeicherte Konfiguration.
   delete cfg.room_states;
   delete cfg.room_status;
+  delete cfg.heat_pump_status;
 
   return normalizeConfig(cfg);
 }
@@ -4665,6 +4811,14 @@ function updateStateInMemory(entity) {
     state.allStates.filter((item) => isHumiditySensor(item))
   );
 
+  state.numbers = sortByEntityId(
+    state.allStates.filter(
+      (item) =>
+        item.entity_id?.startsWith("number.") ||
+        item.entity_id?.startsWith("input_number.")
+    )
+  );
+
   state.switches = sortByEntityId(
     state.allStates.filter((item) => item.entity_id?.startsWith("switch."))
   );
@@ -4715,6 +4869,7 @@ async function setupLiveUpdates() {
         if (entity.attributes?.room_status) {
           state.roomStatus = entity.attributes.room_status;
         }
+        state.heatPumpStatus = entity.attributes?.heat_pump_status || null;
 
         // Config still update im Hintergrund (damit collectFormState() frische
         // Metadaten wie learned_overshoot, weekly_schedule hat), aber KEIN
