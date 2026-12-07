@@ -111,6 +111,7 @@ def test_kuehlen_nur_mit_klimaanlage(clock):
         },
     )
     with_ac._effective_target_for_room = lambda room: 21.0
+    with_ac._is_night_for_room = lambda room: False
     status = with_ac.get_panel_room_status()
     assert status["mit"]["cooling"] is True
     assert status["mit"]["target"] == 24.0

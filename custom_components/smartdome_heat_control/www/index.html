@@ -2223,7 +2223,7 @@
             <ul>
               <li><strong>Kühlen aktiv:</strong> Schaltet alle Räume mit Klimaanlage in den Kühlbetrieb; die Heizventile gehen auf Minimum.</li>
               <li><strong>Auto-Kühlen:</strong> Kühlt automatisch, sobald die Außentemperatur den Schwellenwert erreicht.</li>
-              <li><strong>Klimaanlage im Raum:</strong> Beim Kühlen nutzt sie Kühlziel, Lüftergeschwindigkeit, Preset und HVAC-Modus aus den Kühleinstellungen des Raums. Derzeit wird das Kühlziel Tag verwendet.</li>
+              <li><strong>Klimaanlage im Raum:</strong> Beim Kühlen nutzt sie Kühlziel, Lüftergeschwindigkeit, Preset und HVAC-Modus aus den Kühleinstellungen des Raums. Tagsüber gilt das Kühlziel Tag, nachts (Nacht-Start bis Tag-Start des Raums) das Kühlziel Nacht.</li>
               <li><strong>Klimaanlage zum Heizen nutzen:</strong> Der Raum heizt über die Klimaanlage statt über das Ventil (das Ventil bleibt zu). Mit Raumsensor läuft sie nur, solange geheizt werden muss; ohne Raumsensor regelt sie selbst auf den Sollwert.</li>
               <li><strong>Volllast-Boost-Modus:</strong> Die Klimaanlage heizt mit Höchsttemperatur, bis das Ziel erreicht ist, und schaltet dann ganz ab. Braucht einen Raumsensor.</li>
               <li>Wird die Klimaanlage von Hand ausgeschaltet, obwohl sie heizen soll, bleibt sie 30 Minuten aus. Danach schaltet die Integration sie wieder ein.</li>
@@ -2424,7 +2424,7 @@
             <ul>
               <li><strong>Cooling active:</strong> Puts all rooms with an air conditioner into cooling; the heating valves go to minimum.</li>
               <li><strong>Auto cooling:</strong> Cools automatically once the outdoor temperature reaches the threshold.</li>
-              <li><strong>Air conditioner in the room:</strong> When cooling it uses the cooling target, fan speed, preset and HVAC mode from the room's cooling settings. The day cooling target is currently used.</li>
+              <li><strong>Air conditioner in the room:</strong> When cooling it uses the cooling target, fan speed, preset and HVAC mode from the room's cooling settings. The day cooling target applies during the day, the night cooling target at night (from the room's night start to day start).</li>
               <li><strong>Use AC for heating:</strong> The room heats with the air conditioner instead of the valve (the valve stays closed). With a room sensor it only runs while heat is needed; without one it regulates to the target by itself.</li>
               <li><strong>Full-power boost mode:</strong> The air conditioner heats at its maximum temperature until the target is reached, then turns off completely. Requires a room sensor.</li>
               <li>If the air conditioner is turned off by hand while it should be heating, it stays off for 30 minutes. After that the integration turns it back on.</li>

@@ -961,6 +961,20 @@ class SmartHeatingController:
 
         return room_night_start <= now < room_day_start
 
+    def _cool_target_for_room(self, room: dict[str, Any]) -> float:
+        """Kühlziel nach Tageszeit: nachts (Nacht-Start bis Tag-Start) das Nacht-Kühlziel."""
+        if self._is_night_for_room(room):
+            value = self._safe_float(
+                room.get(CONF_ROOM_COOL_TARGET_NIGHT, DEFAULT_ROOM_COOL_TARGET_NIGHT)
+            )
+            if value is not None:
+                return value
+            return float(DEFAULT_ROOM_COOL_TARGET_NIGHT)
+        value = self._safe_float(
+            room.get(CONF_ROOM_COOL_TARGET_DAY, DEFAULT_ROOM_COOL_TARGET_DAY)
+        )
+        return value if value is not None else float(DEFAULT_ROOM_COOL_TARGET_DAY)
+
     def _base_target_for_room(self, room: dict[str, Any]) -> float:
         """Normale Tag-/Nacht-Solltemperatur."""
         night_setback_enabled = bool(room.get(CONF_ROOM_NIGHT_SETBACK_ENABLED, True))
@@ -1056,9 +1070,7 @@ class SmartHeatingController:
                 self._as_entity_id(room.get(CONF_ROOM_CLIMATE_ENTITY, ""))
             )
             if cooling:
-                target = float(
-                    room.get(CONF_ROOM_COOL_TARGET_DAY, DEFAULT_ROOM_COOL_TARGET_DAY)
-                )
+                target = self._cool_target_for_room(room)
             else:
                 target = status.get("control_target_temperature")
                 if target is None:
@@ -2400,7 +2412,7 @@ class SmartHeatingController:
                     hvac_mode = str(room.get(CONF_ROOM_CLIMATE_HVAC_MODE, DEFAULT_ROOM_CLIMATE_HVAC_MODE))
                     fan_mode = str(room.get(CONF_ROOM_CLIMATE_FAN_MODE, DEFAULT_ROOM_CLIMATE_FAN_MODE))
                     preset = str(room.get(CONF_ROOM_CLIMATE_PRESET, DEFAULT_ROOM_CLIMATE_PRESET))
-                    cool_target = float(room.get(CONF_ROOM_COOL_TARGET_DAY, DEFAULT_ROOM_COOL_TARGET_DAY))
+                    cool_target = self._cool_target_for_room(room)
                     self._set_hvac_mode_if_needed(climate_entity, hvac_mode)
                     if fan_mode:
                         self._set_fan_mode_if_needed(climate_entity, fan_mode)

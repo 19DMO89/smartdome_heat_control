@@ -209,3 +209,37 @@ def test_feste_dauer_endet_bei_urlaub(date_clock):
     ctrl.config[const.CONF_VACATION_ENABLED] = True
     ctrl._evaluate()
     assert ctrl.get_panel_room_status()["wz"]["manual_override"] is None
+
+
+# --- Kühlziel Tag / Nacht -------------------------------------------------------
+
+AC = "climate.wz_ac"
+
+
+def _cooling_room(date_clock):
+    ctrl, hass = _controller(
+        room_extra={
+            const.CONF_ROOM_CLIMATE_ENTITY: AC,
+            const.CONF_ROOM_COOL_TARGET_DAY: 23.0,
+            const.CONF_ROOM_COOL_TARGET_NIGHT: 25.0,
+        },
+        config_extra={const.CONF_COOLING_ENABLED: True},
+        room_temp="26.0",
+    )
+    _state(hass, AC, "cool", temperature=20, min_temp=16, max_temp=30)
+    return ctrl, hass
+
+
+def test_tagsueber_gilt_kuehlziel_tag(date_clock):
+    ctrl, _ = _cooling_room(date_clock)  # 10:00
+    ctrl._evaluate()
+    assert ctrl._desired_targets[AC] == 23.0
+    assert ctrl.get_panel_room_status()["wz"]["target"] == 23.0
+
+
+def test_nachts_gilt_kuehlziel_nacht(date_clock):
+    ctrl, _ = _cooling_room(date_clock)
+    date_clock.advance(13 * 3600)  # 23:00
+    ctrl._evaluate()
+    assert ctrl._desired_targets[AC] == 25.0
+    assert ctrl.get_panel_room_status()["wz"]["target"] == 25.0
