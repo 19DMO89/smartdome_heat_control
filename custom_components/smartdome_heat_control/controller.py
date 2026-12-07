@@ -158,6 +158,7 @@ from .const import (
     DEFAULT_MANUAL_OVERRIDE_MODE,
     DEFAULT_MANUAL_OVERRIDE_DURATION,
     CONF_MODE_HYSTERESIS,
+    DEFAULT_MODE_IDLE_BELOW,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -525,6 +526,17 @@ class SmartHeatingController:
                 ):
                     result.append(entity_id)
         return result
+
+    def _mode_idle_below(self, mode: str) -> float:
+        """Wie weit die Ventile ohne Heizbedarf unter dem Sollwert stehen (Comfort/Balanced)."""
+        settings = self.config.get(CONF_MODE_HYSTERESIS)
+        entry = settings.get(mode) if isinstance(settings, dict) else None
+        value = (
+            self._safe_float(entry.get("idle_below")) if isinstance(entry, dict) else None
+        )
+        if value is None:
+            value = float(DEFAULT_MODE_IDLE_BELOW.get(mode, 0.0))
+        return min(5.0, max(0.0, value))
 
     def _room_hysteresis(
         self, room: dict[str, Any], tolerance: float
@@ -895,10 +907,19 @@ class SmartHeatingController:
         if override is None:
             return target
         duration = self._manual_override_duration()
+        period = self._target_period_key(room)
         if duration is not None:
-            expired = dt_util.now().timestamp() >= float(override["since"]) + duration
+            # Feste Dauer überdauert Zeitplan- und Tag/Nacht-Wechsel, aber nicht
+            # das Ein- oder Ausschalten von Urlaub bzw. Nicht-Zuhause.
+            special = ("vacation", "away")
+            mode_changed = override["period"][0] != period[0] and (
+                override["period"][0] in special or period[0] in special
+            )
+            expired = mode_changed or (
+                dt_util.now().timestamp() >= float(override["since"]) + duration
+            )
         else:
-            expired = override["period"] != self._target_period_key(room)
+            expired = override["period"] != period
         if not self._manual_override_enabled() or expired:
             self._manual_overrides.pop(room_id, None)
             _LOGGER.info(
@@ -1695,11 +1716,9 @@ class SmartHeatingController:
         min_temp = self._thermostat_min_temp(thermostat_id)
         step = self._thermostat_target_step(thermostat_id)
 
-        if mode == HEATING_MODE_COMFORT:
-            return self._round_to_step(target_temp, step)
-
-        if mode == HEATING_MODE_BALANCED:
-            return self._round_to_step(max(min_temp, target_temp - 1.0), step)
+        if mode in (HEATING_MODE_COMFORT, HEATING_MODE_BALANCED):
+            below = self._mode_idle_below(mode)
+            return self._round_to_step(max(min_temp, target_temp - below), step)
 
         if mode == HEATING_MODE_ENERGY:
             return self._round_to_step(min_temp, step)

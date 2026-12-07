@@ -173,3 +173,39 @@ def test_fensterzeit_null_schaltet_sofort_ab(date_clock):
     ctrl, hass = _window_room({const.CONF_WINDOW_OPEN_DELAY: 0})
     ctrl._evaluate()
     assert ctrl._last_room_states["wz"]["pause_active"] is True
+
+
+# --- Ventil ohne Heizbedarf (Comfort / Balanced) ------------------------------
+
+
+def _idle_valve(room_extra=None, config_extra=None):
+    ctrl, hass = _controller(room_extra=room_extra, config_extra=config_extra, room_temp="21.5")
+    ctrl._evaluate()
+    return ctrl._desired_targets[TRV]
+
+
+def test_standardwerte_comfort_auf_soll_balanced_eins_darunter(date_clock):
+    assert _idle_valve() == 20.0
+    assert _idle_valve(room_extra={const.CONF_ROOM_HEATING_MODE: "comfort"}) == 21.0
+
+
+def test_ventilwert_balanced_einstellbar(date_clock):
+    assert _idle_valve(config_extra=_hyst(balanced={"idle_below": 2.5})) == 18.5
+
+
+def test_ventilwert_comfort_einstellbar(date_clock):
+    config = _hyst(comfort={"idle_below": 0.5})
+    assert _idle_valve(room_extra={const.CONF_ROOM_HEATING_MODE: "comfort"}, config_extra=config) == 20.5
+
+
+def test_ventilwert_gilt_nicht_fuer_energy(date_clock):
+    config = _hyst(energy={"idle_below": 0.5})
+    assert _idle_valve(room_extra={const.CONF_ROOM_HEATING_MODE: "energy"}, config_extra=config) == 5.0
+
+
+def test_feste_dauer_endet_bei_urlaub(date_clock):
+    ctrl, hass = _ready(date_clock, config_extra=DURATION_60)
+    _turn_trv(ctrl, hass, 24.0)
+    ctrl.config[const.CONF_VACATION_ENABLED] = True
+    ctrl._evaluate()
+    assert ctrl.get_panel_room_status()["wz"]["manual_override"] is None

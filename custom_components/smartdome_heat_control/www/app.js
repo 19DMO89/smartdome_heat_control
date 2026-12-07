@@ -83,10 +83,16 @@ const I18N = {
     window_close_delay: "Resume heating after window closed for (s)",
     window_delay_hint: "0 = immediately. Applies to all rooms with a window sensor.",
     mode_hysteresis: "Switching points per heating mode",
-    mode_hysteresis_start: "Start (°C below target)",
-    mode_hysteresis_stop: "Stop (°C above target)",
+    mode_hysteresis_start: "Heat from (°C below target)",
+    mode_hysteresis_stop: "Stop at (°C above target)",
+    mode_hysteresis_idle: "Valve afterwards (°C below target)",
+    mode_idle_energy: "closed (minimum)",
+    mode_idle_adaptive: "learned per room",
     mode_hysteresis_hint:
-      "Heating starts when the room is colder than target − start and stops at target + stop. Empty start = tolerance, empty stop = 0 (stop exactly at target). Negative stop values end heating before the target. A hysteresis set in the room replaces the start value.",
+      "<strong>Heat from:</strong> heating starts once the room is this much colder than the target. <strong>Stop at:</strong> heating stops at target plus this value (negative = before the target). <strong>Valve afterwards:</strong> where the radiator valves stay when no heat is needed. The highlighted row is the global heating mode; rooms with their own mode use the row of that mode. A hysteresis entered in the room replaces “Heat from”.<br>Example Balanced 0.5 / 0 / 1 at 21 °C target: heating starts below 20.5 °C, stops at 21 °C, then the valve is set to 20 °C.",
+    err_no_connection: "No Home Assistant connection available",
+    err_no_token: "No access token available",
+    err_no_websocket: "WebSocket connection not available",
     room_humidity_sensor: "Humidity sensor",
     section_schedule_profiles: "Schedules",
     active_schedule_profile: "Active schedule",
@@ -184,10 +190,10 @@ const I18N = {
     morning_boost_start: "Global day start",
     morning_boost_end: "Morning boost end",
 
-    mode_comfort_desc: "Valves stay open longer — less temperature fluctuation, comfort first.",
-    mode_balanced_desc: "Recommended default — good balance between comfort and efficiency.",
-    mode_energy_desc: "Valves close earlier — reduces overheating, energy saving first.",
-    mode_adaptive_desc: "Learns each room's behavior and stops heating early to avoid overshoot.",
+    mode_comfort_desc: "After heating, valves stay at the target and keep regulating – hardly any fluctuation, highest consumption.",
+    mode_balanced_desc: "Recommended. After heating, valves go slightly below the target (default 1 °C) – a good middle ground.",
+    mode_energy_desc: "After heating, valves close completely; the boiler runs on briefly to use residual heat – saves the most.",
+    mode_adaptive_desc: "Learns per room how much it keeps heating after switching off and stops earlier – good for slow radiators and underfloor heating.",
 
     apply_times: "Apply global times to all rooms",
     footer_note:
@@ -218,7 +224,7 @@ const I18N = {
     room_switch_actuators: "Switch actuators (relay, e.g. floor heating)",
     add_switch_actuator: "Add switch actuator",
     room_switch_actuators_hint: "Switched on/off directly based on the room sensor – a room temperature sensor is required.",
-    room_hysteresis: "Hysteresis (°C, empty = heating mode)",
+    room_hysteresis: "Own hysteresis: heat from (°C below target, empty = heating mode)",
     room_switch_min_on: "Switch actuator: minimum on time (min)",
     room_switch_min_off: "Switch actuator: minimum off time (min)",
     room_sensor: "Room temperature sensor",
@@ -377,8 +383,14 @@ const I18N = {
     mode_hysteresis: "Schaltpunkte pro Heizmodus",
     mode_hysteresis_start: "Heizen ab (°C unter Soll)",
     mode_hysteresis_stop: "Aus bei (°C über Soll)",
+    mode_hysteresis_idle: "Ventil danach (°C unter Soll)",
+    mode_idle_energy: "ganz zu (Minimum)",
+    mode_idle_adaptive: "pro Raum gelernt",
     mode_hysteresis_hint:
-      "Geheizt wird, wenn der Raum kälter als Soll − „Heizen ab“ ist, und aufgehört bei Soll + „Aus bei“. Leer bei „Heizen ab“ = Toleranz, leer bei „Aus bei“ = 0 (Ende genau beim Sollwert). Negative Werte bei „Aus bei“ beenden das Heizen schon vor dem Sollwert. Eine im Raum eingetragene Hysterese ersetzt „Heizen ab“.",
+      "<strong>Heizen ab:</strong> Die Heizung springt an, sobald der Raum so viel kälter als der Sollwert ist. <strong>Aus bei:</strong> Sie hört bei Sollwert plus diesem Wert auf (negativ = schon vorher). <strong>Ventil danach:</strong> Darauf stehen die Heizkörperventile, wenn nicht geheizt wird. Markiert ist der globale Heizmodus; Räume mit eigenem Modus nutzen die Zeile ihres Modus. Eine im Raum eingetragene Hysterese ersetzt „Heizen ab“.<br>Beispiel Balanced 0,5 / 0 / 1 bei Soll 21 °C: Heizen unter 20,5 °C, Ende bei 21 °C, danach Ventil auf 20 °C.",
+    err_no_connection: "Keine Home-Assistant-Verbindung verfügbar",
+    err_no_token: "Kein Zugriffstoken verfügbar",
+    err_no_websocket: "WebSocket-Verbindung nicht verfügbar",
     room_humidity_sensor: "Luftfeuchtigkeitssensor",
     section_schedule_profiles: "Zeitpläne",
     active_schedule_profile: "Aktiver Zeitplan",
@@ -477,10 +489,10 @@ const I18N = {
     morning_boost_start: "Globale Tag-Startzeit",
     morning_boost_end: "Morgen-Boost Ende",
 
-    mode_comfort_desc: "Ventile bleiben länger offen — weniger Temperaturschwankungen, Komfort im Vordergrund.",
-    mode_balanced_desc: "Empfohlener Standard — gute Balance aus Komfort und Energieeffizienz.",
-    mode_energy_desc: "Ventile schließen früher — reduziert Überhitzen, Energiesparen im Vordergrund.",
-    mode_adaptive_desc: "Lernt das Raumverhalten und stoppt die Heizung früher um Überschwingen zu vermeiden.",
+    mode_comfort_desc: "Ventile bleiben nach dem Heizen auf dem Sollwert und regeln selbst weiter – kaum Schwankungen, höchster Verbrauch.",
+    mode_balanced_desc: "Empfohlen. Ventile gehen nach dem Heizen etwas unter den Sollwert (Standard 1 °C) – guter Mittelweg.",
+    mode_energy_desc: "Ventile schließen nach dem Heizen ganz; die Heizung läuft kurz nach, um Restwärme zu nutzen – spart am meisten.",
+    mode_adaptive_desc: "Lernt pro Raum, wie stark er nach dem Abschalten nachheizt, und hört entsprechend früher auf – gut für träge Heizkörper und Fußbodenheizung.",
 
     apply_times: "Globale Zeiten in alle Räume übernehmen",
     footer_note:
@@ -511,7 +523,7 @@ const I18N = {
     room_switch_actuators: "Schalter-Aktoren (Relais, z. B. Fußbodenheizung)",
     add_switch_actuator: "Schalter-Aktor hinzufügen",
     room_switch_actuators_hint: "Werden anhand des Raumsensors direkt ein-/ausgeschaltet – dafür ist ein Raumtemperatursensor nötig.",
-    room_hysteresis: "Hysterese (°C, leer = Heizmodus)",
+    room_hysteresis: "Eigene Hysterese: Heizen ab (°C unter Soll, leer = Heizmodus)",
     room_switch_min_on: "Schalter-Aktor: Mindest-Laufzeit (min)",
     room_switch_min_off: "Schalter-Aktor: Mindest-Pause (min)",
     room_sensor: "Raumtemperatursensor",
@@ -1109,6 +1121,8 @@ function normalizeRoom(roomId, room) {
 }
 
 const HYSTERESIS_MODES = ["comfort", "balanced", "energy", "adaptive"];
+// Ventil-Sollwert ohne Heizbedarf (°C unter Soll); nur Comfort und Balanced.
+const DEFAULT_IDLE_BELOW = { comfort: 0, balanced: 1 };
 
 function normalizeModeHysteresis(value) {
   const source = value && typeof value === "object" ? value : {};
@@ -1120,25 +1134,43 @@ function normalizeModeHysteresis(value) {
     result[mode] = {
       start: clamp(normalizeOptionalNumber(entry.start), 0, 5),
       stop: clamp(normalizeOptionalNumber(entry.stop), -5, 5),
+      idle_below: clamp(normalizeOptionalNumber(entry.idle_below), 0, 5),
     };
   }
   return result;
 }
 
+// Wirksame Werte eines Modus (leere Felder → Standard), damit man sie sieht.
+function effectiveModeValues(mode, cfg = state.config) {
+  const entry = cfg.mode_hysteresis?.[mode] || {};
+  return {
+    start: entry.start ?? normalizeNumber(cfg.tolerance, DEFAULTS.tolerance),
+    stop: entry.stop ?? 0,
+    idle_below: mode in DEFAULT_IDLE_BELOW ? entry.idle_below ?? DEFAULT_IDLE_BELOW[mode] : null,
+  };
+}
+
 function renderModeHysteresis() {
   const container = els.modeHysteresisTable;
   if (!container) return;
-  const cfg = state.config;
-  const value = (number) => (number === null || number === undefined ? "" : String(number));
   const rows = HYSTERESIS_MODES.map((mode) => {
-    const entry = cfg.mode_hysteresis?.[mode] || {};
+    const values = effectiveModeValues(mode);
+    const idleCell =
+      values.idle_below === null
+        ? `<span class="mode-hysteresis-fixed">${escapeHtml(t(`mode_idle_${mode}`))}</span>`
+        : `<input class="mode-hyst-idle" type="number" min="0" max="5" step="0.1"
+            aria-label="${escapeHtml(`${t(`mode_${mode}`)}: ${t("mode_hysteresis_idle")}`)}"
+            value="${escapeHtml(String(values.idle_below))}" />`;
     return `
       <div class="mode-hysteresis-row" data-mode="${mode}">
         <span class="mode-hysteresis-name">${escapeHtml(t(`mode_${mode}`))}</span>
         <input class="mode-hyst-start" type="number" min="0" max="5" step="0.1"
-          placeholder="${escapeHtml(String(cfg.tolerance))}" value="${escapeHtml(value(entry.start))}" />
+          aria-label="${escapeHtml(`${t(`mode_${mode}`)}: ${t("mode_hysteresis_start")}`)}"
+          value="${escapeHtml(String(values.start))}" />
         <input class="mode-hyst-stop" type="number" min="-5" max="5" step="0.1"
-          placeholder="0" value="${escapeHtml(value(entry.stop))}" />
+          aria-label="${escapeHtml(`${t(`mode_${mode}`)}: ${t("mode_hysteresis_stop")}`)}"
+          value="${escapeHtml(String(values.stop))}" />
+        ${idleCell}
       </div>`;
   }).join("");
   container.innerHTML = `
@@ -1146,7 +1178,15 @@ function renderModeHysteresis() {
       <span></span>
       <span>${escapeHtml(t("mode_hysteresis_start"))}</span>
       <span>${escapeHtml(t("mode_hysteresis_stop"))}</span>
+      <span>${escapeHtml(t("mode_hysteresis_idle"))}</span>
     </div>${rows}`;
+  highlightActiveModeRow();
+}
+
+function highlightActiveModeRow() {
+  els.modeHysteresisTable?.querySelectorAll(".mode-hysteresis-row[data-mode]").forEach((row) => {
+    row.classList.toggle("active", row.dataset.mode === modePickerValue);
+  });
 }
 
 function collectModeHysteresis() {
@@ -1157,6 +1197,7 @@ function collectModeHysteresis() {
     result[row.dataset.mode] = {
       start: normalizeOptionalNumber(row.querySelector(".mode-hyst-start")?.value),
       stop: normalizeOptionalNumber(row.querySelector(".mode-hyst-stop")?.value),
+      idle_below: normalizeOptionalNumber(row.querySelector(".mode-hyst-idle")?.value),
     };
   });
   return normalizeModeHysteresis(result);
@@ -1559,6 +1600,7 @@ function createModePicker(currentValue) {
     btn.addEventListener("click", () => {
       modePickerValue = btn.dataset.value;
       root.classList.remove("open");
+      highlightActiveModeRow();
 
       const selected = modes.find((m) => m.value === modePickerValue) || modes[1];
       trigger.querySelector(".mode-picker-trigger-label").textContent = selected.label;
@@ -1575,6 +1617,7 @@ function createModePicker(currentValue) {
   document.addEventListener("click", () => root.classList.remove("open"), { once: false });
 
   updateEnergyFieldVisibility();
+  highlightActiveModeRow();
 }
 
 // ── Zeitplan-Profile (Haupteinstellungen) ─────────────────────────────────
@@ -2022,7 +2065,7 @@ async function getHassConnection() {
     return window.parent.hassConnection;
   }
 
-  throw new Error("Keine Home-Assistant-Verbindung verfügbar");
+  throw new Error(t("err_no_connection"));
 }
 
 async function getAccessToken() {
@@ -2030,7 +2073,7 @@ async function getAccessToken() {
   const token = conn?.auth?.data?.access_token;
 
   if (!token) {
-    throw new Error("Kein Zugriffstoken verfügbar");
+    throw new Error(t("err_no_token"));
   }
 
   return token;
@@ -2063,7 +2106,7 @@ async function getHassWS() {
   const haConn = await getHassConnection();
   const ws = haConn?.conn || haConn;
   if (!ws || typeof ws.sendMessagePromise !== "function") {
-    throw new Error("WebSocket-Verbindung nicht verfügbar");
+    throw new Error(t("err_no_websocket"));
   }
   return ws;
 }
@@ -2153,10 +2196,10 @@ function renderGlobalSettings() {
     els.mainIdleTemperature.value =
       cfg.main_idle_temperature === null ? "" : String(cfg.main_idle_temperature);
   }
-  els.tolerance.value = String(cfg.tolerance);
+  if (els.tolerance) els.tolerance.value = String(cfg.tolerance);
   els.nightStart.value = cfg.night_start;
   els.morningBoostStart.value = cfg.morning_boost_start;
-  els.morningBoostEnd.value = cfg.morning_boost_end;
+  if (els.morningBoostEnd) els.morningBoostEnd.value = cfg.morning_boost_end;
 
   if (els.energyResidualHeatHold) {
     els.energyResidualHeatHold.value = String(
@@ -3561,7 +3604,7 @@ function collectFormState() {
     cfg.active_schedule_profile = els.activeScheduleProfile.value;
   }
   cfg.boost_delta = normalizeNumber(els.boostDelta.value, DEFAULTS.boost_delta);
-  cfg.tolerance = normalizeNumber(els.tolerance.value, DEFAULTS.tolerance);
+  if (els.tolerance) cfg.tolerance = normalizeNumber(els.tolerance.value, DEFAULTS.tolerance);
   cfg.heating_mode = normalizeHeatingMode(getModePickerValue());
   cfg.energy_residual_heat_hold = els.energyResidualHeatHold
     ? normalizeNumber(
@@ -3574,10 +3617,9 @@ function collectFormState() {
     els.morningBoostStart.value,
     DEFAULTS.morning_boost_start
   );
-  cfg.morning_boost_end = normalizeTime(
-    els.morningBoostEnd.value,
-    DEFAULTS.morning_boost_end
-  );
+  if (els.morningBoostEnd) {
+    cfg.morning_boost_end = normalizeTime(els.morningBoostEnd.value, DEFAULTS.morning_boost_end);
+  }
   cfg.vacation_enabled = els.vacationEnabled
     ? els.vacationEnabled.checked
     : false;
@@ -4515,11 +4557,7 @@ function bindScheduleEvents() {
   }
   if (els.addScheduleProfileBtn) els.addScheduleProfileBtn.addEventListener("click", addScheduleProfile);
   els.manualOverrideMode?.addEventListener("change", updateManualOverrideModeVisibility);
-  els.tolerance?.addEventListener("input", () => {
-    els.modeHysteresisTable?.querySelectorAll(".mode-hyst-start").forEach((input) => {
-      input.placeholder = els.tolerance.value || "";
-    });
-  });
+
   if (els.editManualClear) els.editManualClear.addEventListener("click", clearManualOverrideForEditedRoom);
 
   if (els.scheduleModal) {

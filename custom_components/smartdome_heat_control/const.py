@@ -155,9 +155,12 @@ HEATING_MODES = [
 
 DEFAULT_HEATING_MODE = HEATING_MODE_BALANCED
 
-# Hysterese pro Heizmodus: {modus: {"start": °C unter Soll, "stop": °C über Soll}}
-# start leer = globale Toleranz, stop leer = 0 (Ende genau beim Sollwert)
+# Schaltpunkte pro Heizmodus:
+# {modus: {"start": °C unter Soll, "stop": °C über Soll, "idle_below": °C unter Soll}}
+# start leer = globale Toleranz, stop leer = 0 (Ende genau beim Sollwert).
+# idle_below: Sollwert der Ventile ohne Heizbedarf (nur Comfort und Balanced).
 CONF_MODE_HYSTERESIS = "mode_hysteresis"
+DEFAULT_MODE_IDLE_BELOW = {"comfort": 0.0, "balanced": 1.0}
 
 # Adaptive defaults
 DEFAULT_ADAPTIVE_OVERSHOOT = 0.3

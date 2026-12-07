@@ -1125,6 +1125,31 @@
       color: var(--text);
     }
 
+    .help-table-wrap {
+      overflow-x: auto;
+      margin: 0 0 10px;
+    }
+
+    .help-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .help-table th,
+    .help-table td {
+      text-align: left;
+      vertical-align: top;
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .help-table th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+    }
+
     .help-tip {
       background: rgba(77, 163, 255, 0.08);
       border: 1px solid rgba(77, 163, 255, 0.25);
@@ -1272,9 +1297,26 @@
 
     .mode-hysteresis-row {
       display: grid;
-      grid-template-columns: minmax(90px, 1fr) 1fr 1fr;
+      grid-template-columns: minmax(80px, 0.9fr) 1fr 1fr 1fr;
       gap: 8px;
       align-items: center;
+      padding: 4px 6px;
+      border-radius: 10px;
+    }
+
+    .mode-hysteresis-row.active {
+      background: rgba(255, 255, 255, 0.06);
+      outline: 1px solid var(--accent, #4f8cff);
+    }
+
+    .mode-hysteresis-row input {
+      min-width: 0;
+    }
+
+    .mode-hysteresis-fixed {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.3;
     }
 
     .mode-hysteresis-head span {
@@ -1883,10 +1925,6 @@
                 <label for="boost_delta" data-i18n="boost_delta">Boost-Delta (°C)</label>
                 <input id="boost_delta" type="number" min="0" step="0.5" />
               </div>
-              <div class="field">
-                <label for="tolerance" data-i18n="tolerance">Toleranz (°C)</label>
-                <input id="tolerance" type="number" min="0" step="0.5" />
-              </div>
               <div class="field full">
                 <label data-i18n="mode_hysteresis">Schaltpunkte pro Heizmodus</label>
                 <div id="mode_hysteresis_table" class="mode-hysteresis-table"></div>
@@ -1906,10 +1944,6 @@
               <div class="field">
                 <label for="night_start" data-i18n="night_start">Globale Nacht-Startzeit</label>
                 <input id="night_start" type="time" />
-              </div>
-              <div class="field">
-                <label for="morning_boost_end" data-i18n="morning_boost_end">Morgen-Boost Ende</label>
-                <input id="morning_boost_end" type="time" />
               </div>
             </div>
             <div class="sub-actions">
@@ -2017,7 +2051,7 @@
       <div class="schedule-footer">
         <div class="schedule-footer-left"></div>
         <div class="schedule-footer-right">
-          <button id="schedule-copy-cancel" type="button" class="ghost">Abbrechen</button>
+          <button id="schedule-copy-cancel" type="button" class="ghost" data-i18n="schedule_cancel">Abbrechen</button>
           <button id="schedule-copy-apply" type="button" class="primary">Übernehmen</button>
         </div>
       </div>
@@ -2027,7 +2061,7 @@
   <div id="entity-picker-modal" class="modal hidden">
     <div class="modal-content" style="width: min(540px, 100%); max-height: 85vh; display: flex; flex-direction: column; gap: 10px;">
       <div class="modal-header">
-        <h2 id="entity-picker-modal-title">Entity wählen</h2>
+        <h2 id="entity-picker-modal-title" data-i18n="select_choose">— Bitte wählen —</h2>
         <button id="entity-picker-modal-close" type="button" class="ghost">✕</button>
       </div>
       <input
@@ -2060,94 +2094,197 @@
 
           <div class="help-section">
             <h3>🚀 Erste Schritte</h3>
-            <p>Nach der Installation über HACS erscheint die Integration unter <strong>Einstellungen → Integrationen</strong>. Füge sie dort hinzu — danach öffnet sich dieses Panel automatisch.</p>
+            <p>Smartdome Heat Control regelt deine Räume über Heizkörperventile, Schalter oder Klimaanlagen und schaltet bei Bedarf die zentrale Heizung (Heizpumpe, Kessel) ein.</p>
             <ul>
-              <li><strong>Steuerung aktiv</strong> muss eingeschaltet sein, damit die Integration Thermostate steuert.</li>
-              <li>Lege über die Kachel <strong>Raum hinzufügen</strong> deine Räume an oder erkenne vorhandene über <strong>Räume neu erkennen</strong>.</li>
-              <li>Ein Klick auf eine Kachel öffnet ihre Einstellungen. <strong>Speichern</strong> übernimmt die Änderungen sofort.</li>
-              <li>Die Reihenfolge änderst du, indem du eine Raumkachel auf eine andere ziehst.</li>
+              <li><strong>Steuerung aktiv</strong> (globale Einstellungen) muss eingeschaltet sein, sonst greift die Integration nirgends ein.</li>
+              <li>Räume legst du über die Kachel <strong>Raum hinzufügen</strong> an. <strong>Räume neu erkennen</strong> übernimmt Bereiche aus Home Assistant, in denen ein Thermostat oder Temperatursensor steckt; bestehende Raum-Einstellungen bleiben dabei erhalten.</li>
+              <li>Ein Klick auf eine Kachel öffnet ihre Einstellungen. Erst <strong>Speichern</strong> übernimmt die Änderungen, <strong>Abbrechen</strong> verwirft sie.</li>
+              <li>Die Reihenfolge der Räume änderst du, indem du eine Raumkachel auf eine andere ziehst.</li>
+              <li><strong>Neu laden</strong> holt die gespeicherte Konfiguration erneut aus Home Assistant.</li>
             </ul>
-            <div class="help-tip">💡 Änderungen werden erst wirksam, wenn du im Popup auf Speichern klickst.</div>
+            <div class="help-tip">💡 Minimal reicht pro Raum ein Heizkörperventil. Mit einem eigenen Raumtemperatursensor wird die Regelung deutlich genauer.</div>
           </div>
 
           <div class="help-section">
-            <h3>🌡️ Heizpumpensteuerung</h3>
-            <p>Alle Felder sind <strong>optional</strong> — du kannst die Integration auch nur mit Heizkörperventilen ohne zentrale Steuerung nutzen.</p>
+            <h3>🧱 Kacheln und Status</h3>
+            <p>Jede Raumkachel zeigt die gemessene Temperatur, die Luftfeuchtigkeit (💧, wenn ein Sensor eingetragen ist), die aktuelle Zieltemperatur und eine Skala von 14 bis 28 °C: Der Punkt ist die Ist-Temperatur, der Strich das Ziel.</p>
             <ul>
-              <li><strong>Thermostat (Climate-Entity):</strong> Smartdome steuert einen Heizkreisregler (z.B. Lambdatronic, Fröling, Viessmann) per Solltemperatur. Der Boost-Delta-Wert hebt die Solltemperatur an, sobald ein Raum heizt, und senkt sie wieder wenn alle Räume warm sind.</li>
-              <li><strong>Switch:</strong> Smartdome schaltet einen smarten Schalter (z.B. Shelly, Sonoff) direkt ein oder aus — kein Temperatursensor notwendig, kein Boost-Delta erforderlich.</li>
-              <li><strong>Temperatursensor:</strong> Optional — wird nur zum Monitoring verwendet. Nützlich wenn die Climate-Entity keinen guten internen Sensor hat.</li>
+              <li><strong>Bereit:</strong> Der Raum ist warm genug, es wird gerade nicht geheizt.</li>
+              <li><strong>🔥 Heizt / Heizt über Klima:</strong> Der Raum fordert Wärme an.</li>
+              <li><strong>Restwärme:</strong> Nur im Energy-Modus – das Ziel ist erreicht, die Heizung läuft noch die Nachlaufzeit.</li>
+              <li><strong>🪟 Fenster offen:</strong> Ein Fensterkontakt meldet offen, die Wartezeit läuft noch. <strong>Fenster offen, Pause:</strong> Die Heizung des Raums ist aus.</li>
+              <li><strong>Außensperre:</strong> Es ist draußen zu warm, die Heizung ist gesperrt.</li>
+              <li><strong>⚠️ Sensor ausgefallen:</strong> Der Raumsensor liefert seit 5 Minuten keinen Wert; der Raum heizt sicherheitshalber nicht.</li>
+              <li><strong>❄️ Kühlt:</strong> Kühlbetrieb über die Klimaanlage.</li>
+              <li>Zusätze hinter dem Ziel: <strong>✋ Manuell</strong> (von Hand verstellt), <strong>Urlaub</strong>, <strong>Nicht zuhause</strong>, <strong>Mindesttemperatur</strong> (Außensperre mit Mindest-Raumtemperatur).</li>
             </ul>
-            <div class="help-tip">💡 Wenn du mehrere Heizkreise hast (z.B. Erdgeschoss / Obergeschoss), kannst du unter <em>Heizkreise</em> jedem Kreis eine eigene Heizpumpensteuerung zuweisen.</div>
+            <p>Die Kachel <strong>Globale Einstellungen</strong> zeigt, ob die Steuerung aktiv ist, die Betriebsart (Normal, Urlaub, Nicht zuhause, Kühlen, Außensperre), die Außentemperatur, den Heizmodus, den aktiven Zeitplan und wie viele Räume gerade heizen.</p>
           </div>
 
           <div class="help-section">
-            <h3>⚙️ Heizmodi</h3>
+            <h3>🎛️ Steuerung</h3>
             <ul>
-              <li><strong>Comfort:</strong> Ventile bleiben länger offen. Weniger Temperaturschwankungen, Komfort im Vordergrund. Mehr Energieverbrauch möglich.</li>
-              <li><strong>Balanced:</strong> Empfohlener Standard. Gute Balance aus Komfort und Energieeffizienz.</li>
-              <li><strong>Energy:</strong> Ventile schließen früher. Reduziert Überhitzen, Energiesparen im Vordergrund. Leichte Temperaturschwankungen möglich.</li>
-              <li><strong>Adaptive:</strong> Lernt das Verhalten jedes Raums und stoppt die Heizung früh genug, damit die Restwärme den Raum exakt auf Solltemperatur bringt. Braucht einige Heizvorgänge zum Einlernen.</li>
+              <li><strong>Steuerung aktiv:</strong> Aus = die Integration schreibt keine Sollwerte mehr und schaltet nichts.</li>
+              <li><strong>Urlaubsmodus:</strong> Alle Räume regeln auf die eingetragene Urlaubstemperatur. Hat Vorrang vor allem anderen.</li>
+              <li><strong>Nicht Zuhause:</strong> Jeder Raum regelt auf seine eigene Away-Temperatur. Einzelne Räume lassen sich auch ohne den globalen Schalter abwesend setzen (im Raum: „Away-Modus für diesen Raum aktiv“).</li>
+              <li><strong>Von Hand am Thermostat verstellen erlauben:</strong> Dreht jemand am Heizkörperventil oder an der Klimaanlage eine andere Temperatur ein, übernimmt die Integration diesen Wert als Ziel des Raums, statt ihn zurückzustellen. Die Kachel zeigt dann „✋ Manuell“.</li>
+              <li><strong>Handverstellung gilt:</strong> <em>Bis zum nächsten Wechsel</em> – bis der nächste Zeitplan-Block beginnt oder Tag/Nacht wechselt. <em>Für eine feste Zeit</em> – für die eingetragenen Minuten, auch über Zeitplan-Wechsel hinweg. Urlaub und Nicht zuhause beenden eine Handverstellung immer.</li>
+            </ul>
+            <div class="help-tip">💡 Im Raum-Popup steht, bis wann die Handverstellung gilt. Mit <strong>Zurück zur Automatik</strong> beendest du sie sofort. Ventile, die auf ihre Mindesttemperatur fallen (z. B. durch die eigene Fensterfunktion), zählen nicht als Handverstellung.</div>
+          </div>
+
+          <div class="help-section">
+            <h3>📅 Zeitpläne und Zeiten</h3>
+            <p>Welche Temperatur ein Raum gerade haben soll, wird in dieser Reihenfolge entschieden:</p>
+            <ul>
+              <li><strong>1. Urlaub</strong> → Urlaubstemperatur</li>
+              <li><strong>2. Nicht zuhause</strong> → Away-Temperatur des Raums</li>
+              <li><strong>3. Wochenschema</strong> des aktiven Zeitplans → Temperatur des laufenden Blocks</li>
+              <li><strong>4. Tag/Nacht</strong> → Zieltemperatur Tag oder Nacht des Raums</li>
+            </ul>
+            <ul>
+              <li><strong>Wochenschema</strong> (im Raum): Pro Wochentag Blöcke mit Startzeit und Temperatur. Ein Block gilt bis zum nächsten Block desselben Tages. Vor dem ersten Block des Tages gelten die Tag/Nacht-Temperaturen. Mit „Auf andere Räume kopieren“ übernimmst du ein Schema für weitere Räume.</li>
+              <li><strong>Zeitpläne</strong> (global): Du kannst mehrere Zeitpläne anlegen, z. B. „Homeoffice“ oder „Ferien“. Jeder Raum hat pro Zeitplan ein eigenes Wochenschema. Es arbeitet immer nur der <strong>aktive Zeitplan</strong>; umschalten geht auch per Automation über die Entität „Zeitplan-Profil“.</li>
+              <li><strong>Globale Tag-Startzeit / Nacht-Startzeit:</strong> Ab wann die Tag- bzw. Nacht-Temperatur gilt, für alle Räume ohne eigene Zeiten. <strong>Globale Zeiten in alle Räume übernehmen</strong> überschreibt die Zeiten aller Räume.</li>
+              <li><strong>Globale Temperaturen:</strong> Vorschlagswerte für Tag, Nacht und Away. <strong>In alle Räume übernehmen</strong> überschreibt die Werte aller Räume.</li>
+            </ul>
+          </div>
+
+          <div class="help-section">
+            <h3>⚙️ Heizmodi und Schaltpunkte</h3>
+            <p>Der Heizmodus legt fest, wann ein Raum zu heizen beginnt, wann er aufhört und wo die Ventile danach stehen. Er gilt global und lässt sich pro Raum überschreiben. Die Werte siehst und änderst du unter <em>Heizung → Schaltpunkte pro Heizmodus</em>.</p>
+            <div class="help-table-wrap">
+              <table class="help-table">
+                <thead>
+                  <tr><th>Modus</th><th>Heizen ab</th><th>Aus bei</th><th>Ventil danach</th><th>Geeignet für</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>Comfort</strong></td><td>0,5 °C unter Soll</td><td>Sollwert</td><td>auf Soll (0 °C darunter)</td><td>gleichmäßige Wärme, höchster Verbrauch</td></tr>
+                  <tr><td><strong>Balanced</strong></td><td>0,5 °C unter Soll</td><td>Sollwert</td><td>1 °C unter Soll</td><td>Standard, guter Mittelweg</td></tr>
+                  <tr><td><strong>Energy</strong></td><td>0,5 °C unter Soll</td><td>Sollwert, dann Nachlaufzeit</td><td>ganz zu (Minimum)</td><td>möglichst sparsam</td></tr>
+                  <tr><td><strong>Adaptive</strong></td><td>0,5 °C unter Soll</td><td>früher, um den gelernten Nachheizwert</td><td>Soll minus gelernter Wert</td><td>träge Heizkörper, Fußbodenheizung</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>Das sind die Standardwerte. Alle Zahlen in den Spalten „Heizen ab“ und „Aus bei“ sowie „Ventil danach“ bei Comfort und Balanced kannst du ändern:</p>
+            <ul>
+              <li><strong>Heizen ab (°C unter Soll):</strong> Je größer, desto seltener springt die Heizung an, desto stärker schwankt aber die Temperatur.</li>
+              <li><strong>Aus bei (°C über Soll):</strong> 0 = Ende genau beim Sollwert. Positive Werte heizen etwas darüber hinaus, negative hören schon vorher auf (nützlich bei viel Nachwärme).</li>
+              <li><strong>Ventil danach (°C unter Soll):</strong> Darauf stehen die Ventile, wenn nicht geheizt wird. Bei 0 regelt das Ventil selbst weiter auf den Sollwert, bei größeren Werten bleibt es länger zu.</li>
+              <li><strong>Nachlaufzeit Energy (s):</strong> Wie lange die zentrale Heizung nach Erreichen des Ziels noch läuft (Standard 180 s).</li>
+              <li><strong>Boost-Delta (°C):</strong> Beim Heizen werden die Ventile auf Soll plus diesen Wert gestellt, damit sie sicher ganz öffnen. Das Hauptthermostat bekommt mindestens 2 °C über seiner gemessenen Temperatur.</li>
+            </ul>
+            <div class="help-tip">💡 Beispiel Balanced mit 0,5 / 0 / 1 und Soll 21 °C: Unter 20,5 °C wird geheizt, bei 21 °C ist Schluss, danach steht das Ventil auf 20 °C. Eine im Raum eingetragene Hysterese ersetzt dort „Heizen ab“.</div>
+          </div>
+
+          <div class="help-section">
+            <h3>🔥 Heizpumpensteuerung</h3>
+            <p>Hier trägst du ein, was die zentrale Wärme erzeugt. Alle Felder sind <strong>optional</strong> – ohne Eintrag regelt die Integration nur die Räume.</p>
+            <ul>
+              <li><strong>Steuertyp Thermostat:</strong> Ein Thermostat/Regler (Climate-Entität) wird bei Wärmebedarf hochgestellt, sodass er sicher einschaltet, und ohne Bedarf wieder abgesenkt.</li>
+              <li><strong>Steuertyp Smarter Schalter:</strong> Ein Schalter (z. B. Shelly) wird bei Wärmebedarf ein- und ohne Bedarf ausgeschaltet.</li>
+              <li><strong>Temperatursensor:</strong> Optional. Wird als Ausgangswert genutzt, wenn der Regler selbst ungenau misst.</li>
+              <li><strong>Temperatur ohne Heizbedarf:</strong> Darauf geht das Hauptthermostat, wenn kein Raum Wärme braucht. Leer = Mindesttemperatur des Geräts.</li>
             </ul>
           </div>
 
           <div class="help-section">
             <h3>🔁 Heizkreise</h3>
-            <p>Heizkreise sind <strong>nur notwendig</strong> wenn dein Gebäude mehrere physisch getrennte Heizkreise hat (z.B. Fußbodenheizung Erdgeschoss + Heizkörper Obergeschoss), die jeweils über eine eigene Heizpumpensteuerung gesteuert werden.</p>
+            <p>Nur nötig, wenn dein Haus mehrere getrennte Heizkreise mit eigener Steuerung hat (z. B. Fußbodenheizung unten, Heizkörper oben).</p>
             <ul>
-              <li>Erstelle einen Heizkreis über <strong>Heizkreis hinzufügen</strong> und weise ihm eine Heizpumpensteuerung zu.</li>
-              <li>Weise Räume diesem Kreis über das Feld <strong>Heizkreis</strong> im Raum zu.</li>
-              <li>Räume ohne Kreis verwenden weiterhin die globale Heizpumpensteuerung.</li>
-              <li>Über die Checkbox <strong>Heizkreis aktiv</strong> lässt sich ein Kreis deaktivieren — der Controller ignoriert ihn dann vollständig und schaltet seine Heizpumpensteuerung auf Minimum.</li>
+              <li>Lege einen Kreis mit <strong>Heizkreis hinzufügen</strong> an und trage seine Steuerung (Thermostat oder Schalter) ein. Auch hier gibt es „Temperatur ohne Heizbedarf“.</li>
+              <li>Weise Räume im Raum über das Feld <strong>Heizkreis</strong> zu. Räume ohne Kreis nutzen die globale Heizpumpensteuerung.</li>
+              <li>Ist <strong>Heizkreis aktiv</strong> aus, wird der Kreis ignoriert und seine Steuerung auf Minimum gesetzt.</li>
             </ul>
-            <div class="help-tip">💡 Wenn du nur einen Heizkreis hast, brauchst du hier nichts konfigurieren.</div>
           </div>
 
           <div class="help-section">
-            <h3>🌡️ Außentemperatur-Abschaltung</h3>
-            <p>Wenn ein Außentemperatursensor konfiguriert ist, kann die Heizung automatisch unterdrückt werden, sobald die Außentemperatur einen Schwellenwert erreicht oder überschreitet.</p>
+            <h3>🪟 Fenster</h3>
             <ul>
-              <li><strong>Außentemperatursensor:</strong> Beliebiger Sensor oder Climate-Entity mit Temperaturattribut.</li>
-              <li><strong>Abschaltung aktiv:</strong> Muss aktiviert sein damit die Funktion greift.</li>
-              <li><strong>Schwellenwert:</strong> –20 °C bis +30 °C (Standard: 15 °C). Wird die Außentemperatur erreicht oder überschritten, wird die Heizung nicht eingeschaltet.</li>
+              <li><strong>Heizung aus, wenn Fenster offen seit (s):</strong> So lange muss ein Fensterkontakt offen melden, bis die Heizung des Raums ausgeht (Standard 120 s). Kurzes Lüften oder Durchgehen löst so nichts aus.</li>
+              <li><strong>Weiterheizen, wenn Fenster zu seit (s):</strong> So lange muss wieder alles zu sein, bis weitergeheizt wird (Standard 60 s).</li>
+              <li>0 = sofort. Die Zeiten gelten für alle Räume. Pro Raum kannst du beliebig viele Kontakte eintragen; es reicht, wenn <em>einer</em> offen ist.</li>
             </ul>
-            <div class="help-tip">💡 Raumthermostate verbleiben auf ihrem normalen Idle-Sollwert — kein Frostschutzmodus. Die Funktion reagiert in Echtzeit auf Sensorzustandsänderungen.</div>
+            <div class="help-tip">💡 Während der Pause stehen die Ventile auf Minimum und eine zum Heizen genutzte Klimaanlage ist aus.</div>
+          </div>
+
+          <div class="help-section">
+            <h3>🌡️ Außentemperatur</h3>
+            <ul>
+              <li><strong>Außentemperatursensor:</strong> Beliebiger Sensor oder eine Climate-Entität mit Temperatur.</li>
+              <li><strong>Abschaltung aktiv + Schwellenwert:</strong> Ist es draußen so warm oder wärmer, wird nicht geheizt.</li>
+              <li><strong>Hysterese:</strong> Die Sperre endet erst, wenn es draußen unter Schwellenwert minus Hysterese abkühlt. Das verhindert ständiges Hin- und Herschalten.</li>
+              <li><strong>Mindest-Raumtemperatur:</strong> Während der Sperre wird nur noch bis zu dieser Temperatur geheizt. 0 = komplett gesperrt.</li>
+            </ul>
+          </div>
+
+          <div class="help-section">
+            <h3>❄️ Kühlen und Klimaanlagen</h3>
+            <ul>
+              <li><strong>Kühlen aktiv:</strong> Schaltet alle Räume mit Klimaanlage in den Kühlbetrieb; die Heizventile gehen auf Minimum.</li>
+              <li><strong>Auto-Kühlen:</strong> Kühlt automatisch, sobald die Außentemperatur den Schwellenwert erreicht.</li>
+              <li><strong>Klimaanlage im Raum:</strong> Beim Kühlen nutzt sie Kühlziel, Lüftergeschwindigkeit, Preset und HVAC-Modus aus den Kühleinstellungen des Raums. Derzeit wird das Kühlziel Tag verwendet.</li>
+              <li><strong>Klimaanlage zum Heizen nutzen:</strong> Der Raum heizt über die Klimaanlage statt über das Ventil (das Ventil bleibt zu). Mit Raumsensor läuft sie nur, solange geheizt werden muss; ohne Raumsensor regelt sie selbst auf den Sollwert.</li>
+              <li><strong>Volllast-Boost-Modus:</strong> Die Klimaanlage heizt mit Höchsttemperatur, bis das Ziel erreicht ist, und schaltet dann ganz ab. Braucht einen Raumsensor.</li>
+              <li>Wird die Klimaanlage von Hand ausgeschaltet, obwohl sie heizen soll, bleibt sie 30 Minuten aus. Danach schaltet die Integration sie wieder ein.</li>
+            </ul>
+            <div class="help-tip">💡 Ist eine Klimaanlage eingetragen, aber weder Kühlen noch „zum Heizen nutzen“ aktiv, schaltet die Integration sie aus.</div>
           </div>
 
           <div class="help-section">
             <h3>🏠 Räume</h3>
             <ul>
-              <li><strong>Thermostat:</strong> Der Heizkörperthermostat dieses Raums. Wird direkt gesteuert.</li>
-              <li><strong>Temperatursensor:</strong> Optionaler externer Sensor (z.B. Wandsensor). Wird für die Regelung verwendet wenn gesetzt.</li>
-              <li><strong>Fensterkontakte:</strong> Beliebig viele Fenster- oder Türkontakte. Sobald <em>einer</em> offen meldet, pausiert die Heizung für diesen Raum.</li>
-              <li><strong>Zieltemperatur Tag / Nacht:</strong> Gewünschte Raumtemperatur je Tageszeit (in 0,5 °C-Schritten).</li>
-              <li><strong>Nachtabsenkung aktiv:</strong> Checkbox direkt neben der Nacht-Zieltemperatur. Wenn deaktiviert, verwendet der Raum immer die Tages-Zieltemperatur — unabhängig von der Uhrzeit.</li>
-              <li><strong>Away-Temperatur:</strong> Temperatur wenn der Nicht-Zuhause-Modus aktiv ist.</li>
-              <li><strong>Wochenschema:</strong> Individuelle Zeitsteuerung für diesen Raum — überschreibt die globalen Zeiten.</li>
-              <li><strong>Kalibrierungsoffset:</strong> Korrigiert einen fixen Messfehler des Raumthermostats (–5 bis +5 °C, in 0,5 °C Schritten). Nützlich wenn das Thermostat z.B. systematisch 1 °C zu hoch regelt.</li>
+              <li><strong>Aktiv:</strong> Aus = der Raum wird nicht geregelt.</li>
+              <li><strong>Heizmodus:</strong> „Global“ oder ein eigener Modus nur für diesen Raum.</li>
+              <li><strong>Heizkörperventil / Weitere Heizkörperventile:</strong> Alle Ventile des Raums bekommen denselben Sollwert. Neben jedem steht sein aktueller Sollwert (🔥 = heizt).</li>
+              <li><strong>Schalter-Aktoren:</strong> Relais (z. B. für Fußbodenheizung), die anhand des Raumsensors ein- und ausgeschaltet werden. <strong>Mindest-Laufzeit</strong> und <strong>Mindest-Pause</strong> schützen vor zu häufigem Schalten.</li>
+              <li><strong>Eigene Hysterese:</strong> Eigener Wert „Heizen ab“ nur für diesen Raum. Leer = Wert des Heizmodus.</li>
+              <li><strong>Raumtemperatursensor:</strong> Externer Sensor, nach dem geregelt wird. Ohne Sensor regelt das Ventil selbst nach seiner eigenen Messung.</li>
+              <li><strong>Luftfeuchtigkeitssensor:</strong> Nur zur Anzeige in Kachel und Popup.</li>
+              <li><strong>Fensterkontakt:</strong> Siehe „Fenster“.</li>
+              <li><strong>Zieltemperatur Tag / Nacht</strong> und <strong>Nachtabsenkung aktiv:</strong> Ohne Nachtabsenkung gilt rund um die Uhr die Tag-Temperatur.</li>
+              <li><strong>Tag-Start / Nacht-Start:</strong> Eigene Zeiten für den Raum. Leer = globale Zeiten.</li>
+              <li><strong>Away-Temperatur</strong> und <strong>Away-Modus für diesen Raum aktiv:</strong> Temperatur bei Abwesenheit; der Schalter setzt nur diesen Raum abwesend.</li>
+              <li><strong>Thermostat-Regelprofil:</strong> <em>Standard-Thermostat</em> – beim Heizen wird das Ventil auf Soll plus Boost-Delta gestellt, damit es ganz öffnet. <em>Selbst regelndes Thermostat</em> – das Ventil bekommt direkt den Sollwert und regelt selbst; Befehle gehen höchstens alle 2 Minuten raus.</li>
+              <li><strong>Thermostat-Kalibrierungsoffset:</strong> Wird auf jeden Ventil-Sollwert addiert, wenn das Ventil dauerhaft zu warm oder zu kalt misst (–5 bis +5 °C).</li>
+              <li><strong>Sollwert-Abgleich:</strong> Übernimmt ein Ventil den gesendeten Sollwert nicht, wird er bis zu zweimal erneut gesendet. Ventile mit Höchstgrenze (z. B. max. 28 °C) werden erkannt.</li>
+              <li><strong>Heizkreis:</strong> Siehe „Heizkreise“.</li>
+              <li><strong>Area-ID:</strong> Verknüpft den Raum mit einem Bereich in Home Assistant (für „Räume neu erkennen“).</li>
             </ul>
           </div>
 
           <div class="help-section">
-            <h3>🧠 Adaptive Heizung</h3>
-            <p>Im Adaptive-Modus lernt die Integration wie stark jeder Raum nach dem Abschalten noch nachschwingt (Overshoot). Die Integration schaltet die Heizung früher ab, damit die Restwärme den Raum exakt auf Solltemperatur bringt.</p>
-            <p>Das Lernen passiert in <strong>drei Zeitbuckets</strong> — je nachdem wie lange der Raum heizt:</p>
+            <h3>🧠 Adaptive – wie das Lernen funktioniert</h3>
+            <p>Nach dem Abschalten steigt die Temperatur oft noch weiter, weil Heizkörper und Rohre warm sind. Im Adaptive-Modus misst die Integration bei jedem Heizvorgang, wie stark das ist, und hört beim nächsten Mal um diesen Wert früher auf.</p>
             <ul>
-              <li><strong>Kurz (&lt; 15 min):</strong> Wenig Restwärme, kleiner Overshoot-Wert.</li>
-              <li><strong>Mittel (15–45 min):</strong> Typischer Heizbetrieb.</li>
-              <li><strong>Lang (&gt; 45 min):</strong> Starkes Aufheizen, mehr Restwärme im System.</li>
+              <li><strong>Kurz (&lt; 15 min Heizen):</strong> wenig Nachwärme</li>
+              <li><strong>Mittel (15–45 min):</strong> typischer Heizvorgang</li>
+              <li><strong>Lang (&gt; 45 min):</strong> viel Nachwärme</li>
             </ul>
-            <p>Die gelernten Werte werden gespeichert und bleiben nach einem Neustart erhalten. Nach 5–10 Heizvorgängen je Bucket ist die Regelung spürbar genauer.</p>
-            <div class="help-tip">💡 Die aktuell gelernten Werte werden in der Raumkarte unter <em>Adaptive Overshoot</em> angezeigt.</div>
+            <p>Für jede Dauer wird getrennt gelernt. Die Werte bleiben nach einem Neustart erhalten; nach 5–10 Heizvorgängen pro Dauer ist die Regelung spürbar genauer. Der gelernte Wert ist höchstens 90 % des Abstands zwischen „Heizen ab“ und „Aus bei“, damit die Heizung nicht dauernd an- und ausgeht.</p>
           </div>
 
           <div class="help-section">
-            <h3>💡 Tipps &amp; häufige Fragen</h3>
+            <h3>🏡 Entitäten in Home Assistant</h3>
+            <p>Für Automationen und Dashboards legt die Integration diese Entitäten an:</p>
             <ul>
-              <li><strong>Steuerung aktiv aus:</strong> Die Integration schreibt keinerlei Sollwerte auf Thermostate — sie greift komplett nicht ein.</li>
-              <li><strong>climate-Entity als Sensor:</strong> Trage eine climate-Entity als Temperatursensor ein — die Integration liest automatisch das Attribut <code>current_temperature</code> aus.</li>
-              <li><strong>Mehrere Fensterkontakte:</strong> Pro Raum können beliebig viele Sensoren hinzugefügt werden. Es reicht wenn <em>einer</em> offen ist um die Heizung zu pausieren.</li>
-                            <li><strong>HACS-Update erscheint nicht:</strong> Stelle sicher dass die Versionsnummer in <code>manifest.json</code> mit dem GitHub-Release-Tag übereinstimmt.</li>
+              <li><strong>Schalter:</strong> Steuerung aktiv, Urlaubsmodus, Nicht zuhause, Kühlen; pro Raum „Aktiv“, „Away Modus“ und „Klimaanlage nutzen“.</li>
+              <li><strong>Auswahl:</strong> Heizmodus (global), Zeitplan-Profil, pro Raum „Heizmodus“.</li>
+              <li><strong>Zahl:</strong> Urlaubstemperatur.</li>
+              <li><strong>Sensor:</strong> pro Raum „Status“ (heizt, bereit, Fenster …).</li>
+              <li><strong>Klima:</strong> pro Raum „Heizung“ – zeigt Soll und Ist. Eine dort eingestellte Temperatur wird als Tag-, Nacht- oder Away-Temperatur gespeichert, je nachdem, was gerade gilt. Aus = Raum deaktivieren.</li>
+            </ul>
+          </div>
+
+          <div class="help-section">
+            <h3>💡 Tipps und häufige Fragen</h3>
+            <ul>
+              <li><strong>Das Ventil wird immer wieder zurückgestellt:</strong> Schalte „Von Hand am Thermostat verstellen erlauben“ ein, dann bleibt eine Handverstellung bestehen.</li>
+              <li><strong>Die Heizung schaltet zu oft:</strong> „Heizen ab“ im Heizmodus vergrößern (z. B. 0,8 °C).</li>
+              <li><strong>Der Raum wird zu warm:</strong> „Aus bei“ negativ stellen (z. B. –0,3 °C) oder den Adaptive-Modus nutzen.</li>
+              <li><strong>Climate-Entität als Sensor:</strong> Funktioniert – gelesen wird ihre aktuelle Temperatur.</li>
+              <li><strong>HACS-Update erscheint nicht:</strong> In HACS „Informationen aktualisieren“ ausführen; Beta-Versionen erscheinen nur, wenn Betas für die Integration aktiviert sind.</li>
+              <li><strong>Panel zeigt alten Stand:</strong> Nach einem Update Home Assistant neu starten und die Seite mit Strg+F5 neu laden.</li>
             </ul>
           </div>
 
@@ -2157,95 +2294,198 @@
         <div class="help-lang-content hidden" data-lang="en">
 
           <div class="help-section">
-            <h3>🚀 Getting Started</h3>
-            <p>After installing via HACS, the integration appears under <strong>Settings → Integrations</strong>. Add it there — this panel will open automatically.</p>
+            <h3>🚀 Getting started</h3>
+            <p>Smartdome Heat Control regulates your rooms through radiator valves, switches or air conditioners and turns on the central heating (heat pump, boiler) when needed.</p>
             <ul>
-              <li><strong>Control enabled</strong> must be switched on for the integration to control thermostats.</li>
-              <li>Add rooms using the <strong>Add room</strong> tile or discover existing areas via <strong>Reload rooms</strong>.</li>
-              <li>Clicking a tile opens its settings. <strong>Save</strong> applies the changes right away.</li>
-              <li>To change the order, drag one room tile onto another.</li>
+              <li><strong>Control enabled</strong> (global settings) must be on, otherwise the integration does not intervene anywhere.</li>
+              <li>Add rooms with the <strong>Add room</strong> tile. <strong>Reload rooms</strong> imports Home Assistant areas that contain a thermostat or temperature sensor; existing room settings are kept.</li>
+              <li>Clicking a tile opens its settings. Changes only apply after <strong>Save</strong>; <strong>Cancel</strong> discards them.</li>
+              <li>To change the room order, drag one room tile onto another.</li>
+              <li><strong>Reload</strong> fetches the saved configuration from Home Assistant again.</li>
             </ul>
-            <div class="help-tip">💡 Changes only take effect when you click Save in the popup.</div>
+            <div class="help-tip">💡 One radiator valve per room is enough to start. A separate room temperature sensor makes the control much more accurate.</div>
           </div>
 
           <div class="help-section">
-            <h3>🌡️ Main Thermostat &amp; Temperature Sensor</h3>
-            <p>Both fields are <strong>optional</strong> — you can use the integration with only per-room thermostats.</p>
+            <h3>🧱 Tiles and status</h3>
+            <p>Each room tile shows the measured temperature, the humidity (💧, if a sensor is set), the current target and a scale from 14 to 28 °C: the dot is the current temperature, the line the target.</p>
             <ul>
-              <li><strong>Main thermostat:</strong> Controls all rooms that have no dedicated thermostat. It is set to the target temperature as soon as at least one such room wants to heat.</li>
-              <li><strong>Temperature sensor:</strong> Used for measuring only — the integration never writes to it. Useful when the thermostat's built-in sensor is inaccurate.</li>
+              <li><strong>Ready:</strong> The room is warm enough and is not heating right now.</li>
+              <li><strong>🔥 Heating / Heating via AC:</strong> The room is requesting heat.</li>
+              <li><strong>Residual heat:</strong> Energy mode only – the target is reached, the heating keeps running for the run-on time.</li>
+              <li><strong>🪟 Window open:</strong> A window sensor reports open and the waiting time is still running. <strong>Window open, paused:</strong> Heating for the room is off.</li>
+              <li><strong>Outdoor cutoff:</strong> It is too warm outside, heating is blocked.</li>
+              <li><strong>⚠️ Sensor failed:</strong> The room sensor has reported no value for 5 minutes; the room does not heat to be safe.</li>
+              <li><strong>❄️ Cooling:</strong> Cooling via the air conditioner.</li>
+              <li>Notes after the target: <strong>✋ Manual</strong> (adjusted by hand), <strong>Vacation</strong>, <strong>Away</strong>, <strong>Minimum temperature</strong> (outdoor cutoff with minimum room temperature).</li>
             </ul>
-            <p>A <strong>climate entity</strong> (e.g. a radiator thermostat) can also be used as a sensor — the integration then reads the <code>current_temperature</code> attribute automatically.</p>
-            <div class="help-tip">💡 If you have multiple heating circuits (e.g. ground floor / upper floor), assign a dedicated main thermostat to each circuit under <em>Heating circuits</em>.</div>
+            <p>The <strong>Global settings</strong> tile shows whether control is enabled, the operation (normal, vacation, away, cooling, outdoor cutoff), the outdoor temperature, the heating mode, the active schedule and how many rooms are heating.</p>
           </div>
 
           <div class="help-section">
-            <h3>⚙️ Heating Modes</h3>
+            <h3>🎛️ Control</h3>
             <ul>
-              <li><strong>Comfort:</strong> Valves stay open longer. Less temperature fluctuation, comfort first. Higher energy use possible.</li>
-              <li><strong>Balanced:</strong> Recommended default. Good balance of comfort and efficiency.</li>
-              <li><strong>Energy:</strong> Valves close earlier. Reduces overheating, energy saving first. Slight temperature swings possible.</li>
-              <li><strong>Adaptive:</strong> Learns each room's behavior and stops heating early enough for residual heat to bring the room exactly to the target temperature. Needs a few heating cycles to calibrate.</li>
+              <li><strong>Control enabled:</strong> Off = the integration writes no setpoints and switches nothing.</li>
+              <li><strong>Vacation mode:</strong> All rooms regulate to the vacation temperature. Takes priority over everything else.</li>
+              <li><strong>Away mode:</strong> Each room regulates to its own away temperature. Single rooms can also be set to away without the global switch (in the room: “Away mode active for this room”).</li>
+              <li><strong>Allow adjusting by hand on the thermostat:</strong> If someone sets a different temperature on the radiator valve or air conditioner, the integration takes it as the room's target instead of resetting it. The tile then shows “✋ Manual”.</li>
+              <li><strong>Manual temperature applies:</strong> <em>Until the next change</em> – until the next schedule block starts or day/night changes. <em>For a fixed time</em> – for the minutes entered, even across schedule changes. Vacation and away always end a manual temperature.</li>
+            </ul>
+            <div class="help-tip">💡 The room popup shows until when the manual temperature applies. <strong>Back to automatic</strong> ends it immediately. Valves dropping to their minimum (e.g. their own window detection) do not count as a manual change.</div>
+          </div>
+
+          <div class="help-section">
+            <h3>📅 Schedules and times</h3>
+            <p>The temperature a room should have right now is decided in this order:</p>
+            <ul>
+              <li><strong>1. Vacation</strong> → vacation temperature</li>
+              <li><strong>2. Away</strong> → the room's away temperature</li>
+              <li><strong>3. Weekly schedule</strong> of the active schedule → temperature of the current block</li>
+              <li><strong>4. Day/night</strong> → the room's day or night target</li>
+            </ul>
+            <ul>
+              <li><strong>Weekly schedule</strong> (in the room): blocks with start time and temperature for each weekday. A block applies until the next block of the same day. Before the first block of the day, the day/night temperatures apply. “Copy to other rooms” reuses a schedule for more rooms.</li>
+              <li><strong>Schedules</strong> (global): You can create several schedules, e.g. “Home office” or “Holidays”. Every room has its own weekly schedule per schedule. Only the <strong>active schedule</strong> is used; you can also switch it in automations via the “Zeitplan-Profil” entity.</li>
+              <li><strong>Global day start / night start:</strong> When the day or night temperature begins, for all rooms without their own times. <strong>Apply global times to all rooms</strong> overwrites the times of all rooms.</li>
+              <li><strong>Global temperatures:</strong> Suggested values for day, night and away. <strong>Apply global temperatures to all rooms</strong> overwrites the values of all rooms.</li>
             </ul>
           </div>
 
           <div class="help-section">
-            <h3>🔁 Heating Circuits</h3>
-            <p>Heating circuits are <strong>only needed</strong> if your building has multiple physically separate circuits (e.g. underfloor heating ground floor + radiators upper floor), each controlled by its own main thermostat or pump.</p>
+            <h3>⚙️ Heating modes and switching points</h3>
+            <p>The heating mode defines when a room starts heating, when it stops and where the valves are set afterwards. It applies globally and can be overridden per room. You can see and change the values under <em>Heating → Switching points per heating mode</em>.</p>
+            <div class="help-table-wrap">
+              <table class="help-table">
+                <thead>
+                  <tr><th>Mode</th><th>Heat from</th><th>Stop at</th><th>Valve afterwards</th><th>Good for</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>Comfort</strong></td><td>0.5 °C below target</td><td>target</td><td>at target (0 °C below)</td><td>even warmth, highest consumption</td></tr>
+                  <tr><td><strong>Balanced</strong></td><td>0.5 °C below target</td><td>target</td><td>1 °C below target</td><td>default, good middle ground</td></tr>
+                  <tr><td><strong>Energy</strong></td><td>0.5 °C below target</td><td>target, then run-on time</td><td>fully closed (minimum)</td><td>saving as much as possible</td></tr>
+                  <tr><td><strong>Adaptive</strong></td><td>0.5 °C below target</td><td>earlier, by the learned run-on value</td><td>target minus learned value</td><td>slow radiators, underfloor heating</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>These are the defaults. You can change every value in “Heat from” and “Stop at”, and “Valve afterwards” for Comfort and Balanced:</p>
             <ul>
-              <li>Create a circuit via <strong>Add heating circuit</strong> and assign a main thermostat to it.</li>
-              <li>Assign rooms to the circuit using the <strong>Heating circuit</strong> field in the room card.</li>
-              <li>Rooms without a circuit use the global main thermostat.</li>
-              <li>Use the <strong>Circuit active</strong> checkbox to disable a circuit — the controller will fully ignore it and set its pump controller to minimum.</li>
+              <li><strong>Heat from (°C below target):</strong> The larger it is, the less often heating starts, but the more the temperature varies.</li>
+              <li><strong>Stop at (°C above target):</strong> 0 = stop exactly at the target. Positive values heat slightly beyond it, negative values stop earlier (useful with a lot of residual heat).</li>
+              <li><strong>Valve afterwards (°C below target):</strong> Where the valves are set when no heat is needed. At 0 the valve keeps regulating to the target by itself; larger values keep it closed longer.</li>
+              <li><strong>Residual heat hold (s, Energy only):</strong> How long the central heating keeps running after the target is reached (default 180 s).</li>
+              <li><strong>Boost delta (°C):</strong> While heating, valves are set to target plus this value so they open fully. The main thermostat gets at least 2 °C above its measured temperature.</li>
             </ul>
-            <div class="help-tip">💡 If you have only one heating circuit, you don't need to configure anything here.</div>
+            <div class="help-tip">💡 Example Balanced with 0.5 / 0 / 1 and a 21 °C target: heating starts below 20.5 °C, stops at 21 °C, then the valve is set to 20 °C. A hysteresis entered in a room replaces “Heat from” there.</div>
           </div>
 
           <div class="help-section">
-            <h3>🌡️ Outdoor Temperature Cutoff</h3>
-            <p>When an outdoor temperature sensor is configured, heating can be automatically suppressed once the outdoor temperature reaches or exceeds a threshold.</p>
+            <h3>🔥 Heating pump controller</h3>
+            <p>This is where you enter what produces the central heat. All fields are <strong>optional</strong> – without them the integration only regulates the rooms.</p>
             <ul>
-              <li><strong>Outdoor temperature sensor:</strong> Any sensor or climate entity with a temperature attribute.</li>
-              <li><strong>Cutoff enabled:</strong> Must be active for the feature to take effect.</li>
-              <li><strong>Threshold:</strong> –20 °C to +30 °C (default: 15 °C). Once the outdoor temperature reaches or exceeds this value, heating is suppressed.</li>
+              <li><strong>Control type Thermostat:</strong> A thermostat/controller (climate entity) is raised when heat is needed so it switches on reliably, and lowered again when it is not.</li>
+              <li><strong>Control type Smart switch:</strong> A switch (e.g. Shelly) is turned on when heat is needed and off when it is not.</li>
+              <li><strong>Temperature sensor:</strong> Optional. Used as the reference when the controller's own measurement is inaccurate.</li>
+              <li><strong>Temperature without heat demand:</strong> The main thermostat is set to this when no room needs heat. Empty = the device's minimum temperature.</li>
             </ul>
-            <div class="help-tip">💡 Room thermostats stay at their normal idle setpoint — no frost protection mode. The feature responds in real time to sensor state changes.</div>
+          </div>
+
+          <div class="help-section">
+            <h3>🔁 Heating circuits</h3>
+            <p>Only needed if your house has several separate heating circuits with their own control (e.g. underfloor heating downstairs, radiators upstairs).</p>
+            <ul>
+              <li>Create a circuit with <strong>Add heating circuit</strong> and enter its control (thermostat or switch). It also has “Temperature without heat demand”.</li>
+              <li>Assign rooms in the room via the <strong>Heating circuit</strong> field. Rooms without a circuit use the global heating pump controller.</li>
+              <li>If <strong>Circuit active</strong> is off, the circuit is ignored and its control is set to minimum.</li>
+            </ul>
+          </div>
+
+          <div class="help-section">
+            <h3>🪟 Windows</h3>
+            <ul>
+              <li><strong>Turn heating off after window open for (s):</strong> How long a window sensor must report open before the room's heating turns off (default 120 s). Short airing or walking through does not trigger anything.</li>
+              <li><strong>Resume heating after window closed for (s):</strong> How long everything must be closed again before heating resumes (default 60 s).</li>
+              <li>0 = immediately. The times apply to all rooms. You can add any number of sensors per room; it is enough for <em>one</em> to be open.</li>
+            </ul>
+            <div class="help-tip">💡 During the pause the valves are set to minimum and an air conditioner used for heating is off.</div>
+          </div>
+
+          <div class="help-section">
+            <h3>🌡️ Outdoor temperature</h3>
+            <ul>
+              <li><strong>Outdoor temperature sensor:</strong> Any sensor or a climate entity with a temperature.</li>
+              <li><strong>Cutoff enabled + threshold:</strong> If it is this warm outside or warmer, there is no heating.</li>
+              <li><strong>Hysteresis:</strong> The cutoff only ends once it cools down below threshold minus hysteresis outside. This prevents constant switching back and forth.</li>
+              <li><strong>Minimum room temperature:</strong> During the cutoff, rooms are only heated up to this temperature. 0 = fully blocked.</li>
+            </ul>
+          </div>
+
+          <div class="help-section">
+            <h3>❄️ Cooling and air conditioners</h3>
+            <ul>
+              <li><strong>Cooling active:</strong> Puts all rooms with an air conditioner into cooling; the heating valves go to minimum.</li>
+              <li><strong>Auto cooling:</strong> Cools automatically once the outdoor temperature reaches the threshold.</li>
+              <li><strong>Air conditioner in the room:</strong> When cooling it uses the cooling target, fan speed, preset and HVAC mode from the room's cooling settings. The day cooling target is currently used.</li>
+              <li><strong>Use AC for heating:</strong> The room heats with the air conditioner instead of the valve (the valve stays closed). With a room sensor it only runs while heat is needed; without one it regulates to the target by itself.</li>
+              <li><strong>Full-power boost mode:</strong> The air conditioner heats at its maximum temperature until the target is reached, then turns off completely. Requires a room sensor.</li>
+              <li>If the air conditioner is turned off by hand while it should be heating, it stays off for 30 minutes. After that the integration turns it back on.</li>
+            </ul>
+            <div class="help-tip">💡 If an air conditioner is set but neither cooling nor “Use AC for heating” is active, the integration turns it off.</div>
           </div>
 
           <div class="help-section">
             <h3>🏠 Rooms</h3>
             <ul>
-              <li><strong>Thermostat:</strong> The radiator thermostat for this room. Controlled directly by the integration.</li>
-              <li><strong>Temperature sensor:</strong> Optional external sensor (e.g. wall sensor). Used for control logic when set.</li>
-              <li><strong>Window sensors:</strong> Any number of window or door sensors. If <em>any one</em> reports open, heating is paused for that room.</li>
-              <li><strong>Day / Night target temperature:</strong> Desired room temperature for each time of day (in 0.5 °C steps).</li>
-              <li><strong>Night setback active:</strong> Checkbox next to the night target temperature. When disabled, the room always uses the day target temperature regardless of the time of day.</li>
-              <li><strong>Away temperature:</strong> Temperature when away mode is active.</li>
-              <li><strong>Weekly schedule:</strong> Individual time control for this room — overrides the global times.</li>
-              <li><strong>Calibration offset:</strong> Corrects a fixed measurement error in the room thermostat (–5 to +5 °C, in 0.5 °C steps). Useful if the thermostat consistently regulates 1 °C too high, for example.</li>
+              <li><strong>Active:</strong> Off = the room is not regulated.</li>
+              <li><strong>Heating mode:</strong> “Global” or a mode only for this room.</li>
+              <li><strong>Radiator valve / Additional radiator valves:</strong> All valves of the room get the same setpoint. Each shows its current setpoint (🔥 = heating).</li>
+              <li><strong>Switch actuators:</strong> Relays (e.g. for underfloor heating) switched on and off based on the room sensor. <strong>Minimum on time</strong> and <strong>minimum off time</strong> prevent switching too often.</li>
+              <li><strong>Own hysteresis:</strong> Own “Heat from” value only for this room. Empty = value of the heating mode.</li>
+              <li><strong>Room temperature sensor:</strong> External sensor used for control. Without a sensor the valve regulates by its own measurement.</li>
+              <li><strong>Humidity sensor:</strong> Display only, in the tile and popup.</li>
+              <li><strong>Window sensor:</strong> See “Windows”.</li>
+              <li><strong>Day / night target temperature</strong> and <strong>Night setback active:</strong> Without night setback the day temperature applies around the clock.</li>
+              <li><strong>Day start / Night start:</strong> Own times for the room. Empty = global times.</li>
+              <li><strong>Away temperature</strong> and <strong>Away mode active for this room:</strong> Temperature while away; the switch sets only this room to away.</li>
+              <li><strong>Thermostat control profile:</strong> <em>Standard thermostat</em> – while heating, the valve is set to target plus boost delta so it opens fully. <em>Self-regulating thermostat</em> – the valve gets the target directly and regulates itself; commands are sent at most every 2 minutes.</li>
+              <li><strong>Thermostat calibration offset:</strong> Added to every valve setpoint if the valve always measures too warm or too cold (–5 to +5 °C).</li>
+              <li><strong>Setpoint reconciliation:</strong> If a valve does not take the sent setpoint, it is sent again up to two times. Valves with an upper limit (e.g. max. 28 °C) are detected.</li>
+              <li><strong>Heating circuit:</strong> See “Heating circuits”.</li>
+              <li><strong>Area ID:</strong> Links the room to a Home Assistant area (for “Reload rooms”).</li>
             </ul>
           </div>
 
           <div class="help-section">
-            <h3>🧠 Adaptive Heating</h3>
-            <p>In Adaptive mode the integration learns how much each room overshoots after the heating stops. It switches off the heating early enough for residual heat to bring the room exactly to the target temperature.</p>
-            <p>Learning happens in <strong>three duration buckets</strong> — depending on how long the room has been heating:</p>
+            <h3>🧠 Adaptive – how learning works</h3>
+            <p>After switching off, the temperature often keeps rising because radiators and pipes are still warm. In Adaptive mode the integration measures how much this happens on every heating cycle and stops earlier by that amount the next time.</p>
             <ul>
-              <li><strong>Short (&lt; 15 min):</strong> Little residual heat, small overshoot value.</li>
-              <li><strong>Medium (15–45 min):</strong> Typical heating cycle.</li>
-              <li><strong>Long (&gt; 45 min):</strong> Heavy heating, more residual heat in the system.</li>
+              <li><strong>Short (&lt; 15 min of heating):</strong> little residual heat</li>
+              <li><strong>Medium (15–45 min):</strong> typical heating cycle</li>
+              <li><strong>Long (&gt; 45 min):</strong> a lot of residual heat</li>
             </ul>
-            <p>Learned values are persisted and survive restarts. After 5–10 heating cycles per bucket the control becomes noticeably more accurate.</p>
-            <div class="help-tip">💡 Current learned values are shown in the room card under <em>Adaptive Overshoot</em>.</div>
+            <p>Each duration is learned separately. The values survive restarts; after 5–10 cycles per duration the control is noticeably more accurate. The learned value is at most 90 % of the gap between “Heat from” and “Stop at”, so the heating does not keep switching on and off.</p>
           </div>
 
           <div class="help-section">
-            <h3>💡 Tips &amp; FAQ</h3>
+            <h3>🏡 Entities in Home Assistant</h3>
+            <p>For automations and dashboards the integration creates these entities:</p>
             <ul>
-              <li><strong>Control disabled:</strong> The integration writes no setpoints to any thermostat — it does not intervene at all.</li>
-              <li><strong>Climate entity as sensor:</strong> Enter a climate entity as the temperature sensor — the integration automatically reads its <code>current_temperature</code> attribute.</li>
-              <li><strong>Multiple window sensors:</strong> Add as many sensors as you like per room. It only takes <em>one</em> to be open to pause heating.</li>
-                            <li><strong>HACS update not showing:</strong> Make sure the version in <code>manifest.json</code> matches the GitHub release tag exactly.</li>
+              <li><strong>Switches:</strong> control enabled, vacation mode, away mode, cooling; per room “Aktiv” (active), “Away Modus” and “Klimaanlage nutzen” (use air conditioner).</li>
+              <li><strong>Selects:</strong> heating mode (global), schedule profile (“Zeitplan-Profil”), per room “Heizmodus” (heating mode).</li>
+              <li><strong>Number:</strong> vacation temperature.</li>
+              <li><strong>Sensor:</strong> per room “Status” (heating, idle, window …).</li>
+              <li><strong>Climate:</strong> per room “Heizung” (heating) – shows target and current temperature. A temperature set there is saved as the day, night or away temperature, whichever currently applies. Off = disable the room.</li>
+            </ul>
+          </div>
+
+          <div class="help-section">
+            <h3>💡 Tips and FAQ</h3>
+            <ul>
+              <li><strong>The valve keeps getting reset:</strong> Turn on “Allow adjusting by hand on the thermostat” so a manual change is kept.</li>
+              <li><strong>The heating switches too often:</strong> Increase “Heat from” for the heating mode (e.g. 0.8 °C).</li>
+              <li><strong>The room gets too warm:</strong> Set “Stop at” negative (e.g. –0.3 °C) or use Adaptive mode.</li>
+              <li><strong>Climate entity as sensor:</strong> Works – its current temperature is read.</li>
+              <li><strong>HACS update not showing:</strong> Run “Update information” in HACS; beta versions only appear if betas are enabled for the integration.</li>
+              <li><strong>Panel shows an old version:</strong> After an update, restart Home Assistant and reload the page with Ctrl+F5.</li>
             </ul>
           </div>
 

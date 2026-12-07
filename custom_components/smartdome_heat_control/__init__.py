@@ -495,7 +495,8 @@ def _optional_temperature(value: Any) -> float | None:
 
 
 def _normalize_mode_hysteresis(value: Any) -> dict[str, dict[str, float | None]]:
-    """Hysterese pro Heizmodus: start ≥ 0 (°C unter Soll), stop −5…5 (°C über Soll)."""
+    """Schaltpunkte pro Heizmodus: start 0…5 (°C unter Soll), stop −5…5 (°C über Soll),
+    idle_below 0…5 (Ventil ohne Heizbedarf, °C unter Soll)."""
     source = value if isinstance(value, dict) else {}
     normalized: dict[str, dict[str, float | None]] = {}
     for mode in HEATING_MODES:
@@ -504,9 +505,11 @@ def _normalize_mode_hysteresis(value: Any) -> dict[str, dict[str, float | None]]
             entry = {}
         start = _optional_temperature(entry.get("start"))
         stop = _optional_temperature(entry.get("stop"))
+        idle_below = _optional_temperature(entry.get("idle_below"))
         normalized[mode] = {
             "start": None if start is None else min(5.0, max(0.0, start)),
             "stop": None if stop is None else min(5.0, max(-5.0, stop)),
+            "idle_below": None if idle_below is None else min(5.0, max(0.0, idle_below)),
         }
     return normalized
 
