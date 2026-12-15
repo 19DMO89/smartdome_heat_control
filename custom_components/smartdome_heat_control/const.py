@@ -86,6 +86,8 @@ ADAPTIVE_BUCKET_MEDIUM_MAX_SECS = 2700  # 15–45 min
 
 CONF_ROOM_CONTROL_PROFILE = "control_profile"
 CONF_ROOM_THERMOSTAT_OFFSET = "thermostat_offset"
+# Zusätzlicher Offset pro Heizkörperventil: {entity_id: °C}, z. B. −1 = heizt weniger
+CONF_ROOM_VALVE_OFFSETS = "valve_offsets"
 
 CONTROL_PROFILE_STANDARD = "standard"
 CONTROL_PROFILE_SELF_REGULATING = "self_regulating"

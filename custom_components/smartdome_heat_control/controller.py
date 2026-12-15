@@ -74,6 +74,7 @@ from .const import (
     CONF_ROOM_AWAY_TEMPERATURE,
     CONF_ROOM_CONTROL_PROFILE,
     CONF_ROOM_THERMOSTAT_OFFSET,
+    CONF_ROOM_VALVE_OFFSETS,
     CONF_ROOM_CYCLE_PEAK_TEMP,
     CONF_ROOM_CYCLE_PEAKED,
     CONF_ROOM_CYCLE_START_TS,
@@ -818,6 +819,16 @@ class SmartHeatingController:
             self.config.get(CONF_MANUAL_OVERRIDE_ENABLED, DEFAULT_MANUAL_OVERRIDE_ENABLED)
         )
 
+    def _valve_offset(self, room: dict[str, Any], entity_id: str) -> float:
+        """Gesamt-Offset eines Ventils: Raum-Kalibrierung plus eigener Ventil-Offset."""
+        offset = self._safe_float(
+            room.get(CONF_ROOM_THERMOSTAT_OFFSET, DEFAULT_ROOM_THERMOSTAT_OFFSET)
+        ) or 0.0
+        valve_offsets = room.get(CONF_ROOM_VALVE_OFFSETS)
+        if isinstance(valve_offsets, dict):
+            offset += self._safe_float(valve_offsets.get(entity_id)) or 0.0
+        return offset
+
     def _manual_override_duration(self) -> float | None:
         """Feste Dauer einer Handverstellung in Sekunden, None = bis zum nächsten Wechsel."""
         mode = self.config.get(CONF_MANUAL_OVERRIDE_MODE, DEFAULT_MANUAL_OVERRIDE_MODE)
@@ -895,9 +906,7 @@ class SmartHeatingController:
                 return
             offset = 0.0
             if entity_id in self._room_thermostats(room):
-                offset = float(
-                    room.get(CONF_ROOM_THERMOSTAT_OFFSET, DEFAULT_ROOM_THERMOSTAT_OFFSET)
-                )
+                offset = self._valve_offset(room, entity_id)
             target = min(30.0, max(5.0, new_target - offset))
             self._manual_overrides[room_id] = {
                 "target": target,
@@ -2651,9 +2660,6 @@ class SmartHeatingController:
             target = room_state["target"]
             state = room_state["state"]
             min_interval = self._get_min_command_interval_for_room(room)
-            thermostat_offset = float(
-                room.get(CONF_ROOM_THERMOSTAT_OFFSET, DEFAULT_ROOM_THERMOSTAT_OFFSET)
-            )
             effective_state = ROOM_STATE_IDLE
             minimum_closes_valve = (
                 room_state["outdoor_minimum_active"]
@@ -2710,8 +2716,13 @@ class SmartHeatingController:
                     or room_id in self._room_sensor_fault
                     or minimum_closes_valve
                 )
-                if not at_min_temp and thermostat_offset != 0.0:
-                    room_target = room_target + thermostat_offset
+                valve_offset = self._valve_offset(room, thermostat)
+                if not at_min_temp and valve_offset != 0.0:
+                    # Nie unter die Mindesttemperatur des Ventils (zählt sonst als „aus“).
+                    room_target = max(
+                        self._thermostat_min_temp(thermostat),
+                        room_target + valve_offset,
+                    )
 
                 override_target = main_heat_overrides.get(thermostat)
                 if override_target is not None and not room_state["pause_active"]:

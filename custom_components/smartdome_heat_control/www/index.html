@@ -1289,6 +1289,23 @@
       font-size: 13px;
     }
 
+    .room-valve-main-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .room-valve-main-row .room-thermostat-picker {
+      flex: 1;
+      min-width: 0;
+    }
+
+    input.room-valve-offset {
+      width: 72px;
+      flex-shrink: 0;
+      text-align: center;
+    }
+
     .mode-hysteresis-table {
       display: flex;
       flex-direction: column;
@@ -2274,7 +2291,7 @@
             <ul>
               <li><strong>Aktiv:</strong> Aus = der Raum wird nicht geregelt.</li>
               <li><strong>Heizmodus:</strong> „Global“ oder ein eigener Modus nur für diesen Raum.</li>
-              <li><strong>Heizkörperventil / Weitere Heizkörperventile:</strong> Alle Ventile des Raums bekommen denselben Sollwert. Neben jedem steht sein aktueller Sollwert (🔥 = heizt).</li>
+              <li><strong>Heizkörperventil / Weitere Heizkörperventile:</strong> Alle Ventile des Raums bekommen denselben Sollwert. Neben jedem steht sein aktueller Sollwert (🔥 = heizt). Mit der Zahl rechts daneben verschiebst du ein einzelnes Ventil gegenüber den anderen: −1 stellt es 1 °C niedriger, es heizt also weniger, +1 mehr. Nie unter die Mindesttemperatur des Ventils; bei offenem Fenster gehen trotzdem alle ganz zu.</li>
               <li><strong>Schalter-Aktoren:</strong> Relais (z. B. für Fußbodenheizung), die anhand des Raumsensors ein- und ausgeschaltet werden. <strong>Mindest-Laufzeit</strong> und <strong>Mindest-Pause</strong> schützen vor zu häufigem Schalten.</li>
               <li><strong>Eigene Hysterese:</strong> Eigener Wert „Heizen ab“ nur für diesen Raum. Leer = Wert des Heizmodus.</li>
               <li><strong>Raumtemperatursensor:</strong> Externer Sensor, nach dem geregelt wird. Ohne Sensor regelt das Ventil selbst nach seiner eigenen Messung.</li>
@@ -2284,7 +2301,7 @@
               <li><strong>Tag-Start / Nacht-Start:</strong> Eigene Zeiten für den Raum. Leer = globale Zeiten.</li>
               <li><strong>Away-Temperatur</strong> und <strong>Away-Modus für diesen Raum aktiv:</strong> Temperatur bei Abwesenheit; der Schalter setzt nur diesen Raum abwesend.</li>
               <li><strong>Thermostat-Regelprofil:</strong> <em>Standard-Thermostat</em> – beim Heizen wird das Ventil auf Soll plus Boost-Delta gestellt, damit es ganz öffnet. <em>Selbst regelndes Thermostat</em> – das Ventil bekommt direkt den Sollwert und regelt selbst; Befehle gehen höchstens alle 2 Minuten raus.</li>
-              <li><strong>Thermostat-Kalibrierungsoffset:</strong> Wird auf jeden Ventil-Sollwert addiert, wenn das Ventil dauerhaft zu warm oder zu kalt misst (–5 bis +5 °C).</li>
+              <li><strong>Thermostat-Kalibrierungsoffset:</strong> Wird auf jeden Ventil-Sollwert des Raums addiert (zusätzlich zum Offset des einzelnen Ventils), wenn das Ventil dauerhaft zu warm oder zu kalt misst (–5 bis +5 °C).</li>
               <li><strong>Sollwert-Abgleich:</strong> Übernimmt ein Ventil den gesendeten Sollwert nicht, wird er bis zu zweimal erneut gesendet. Ventile mit Höchstgrenze (z. B. max. 28 °C) werden erkannt.</li>
               <li><strong>Heizkreis:</strong> Siehe „Heizkreise“.</li>
               <li><strong>Area-ID:</strong> Verknüpft den Raum mit einem Bereich in Home Assistant (für „Räume neu erkennen“).</li>
@@ -2484,7 +2501,7 @@
             <ul>
               <li><strong>Active:</strong> Off = the room is not regulated.</li>
               <li><strong>Heating mode:</strong> “Global” or a mode only for this room.</li>
-              <li><strong>Radiator valve / Additional radiator valves:</strong> All valves of the room get the same setpoint. Each shows its current setpoint (🔥 = heating).</li>
+              <li><strong>Radiator valve / Additional radiator valves:</strong> All valves of the room get the same setpoint. Each shows its current setpoint (🔥 = heating). The number to the right shifts a single valve compared to the others: −1 sets it 1 °C lower, so it heats less, +1 more. Never below the valve's minimum; with a window open all valves still close completely.</li>
               <li><strong>Switch actuators:</strong> Relays (e.g. for underfloor heating) switched on and off based on the room sensor. <strong>Minimum on time</strong> and <strong>minimum off time</strong> prevent switching too often.</li>
               <li><strong>Own hysteresis:</strong> Own “Heat from” value only for this room. Empty = value of the heating mode.</li>
               <li><strong>Room temperature sensor:</strong> External sensor used for control. Without a sensor the valve regulates by its own measurement.</li>
@@ -2494,7 +2511,7 @@
               <li><strong>Day start / Night start:</strong> Own times for the room. Empty = global times.</li>
               <li><strong>Away temperature</strong> and <strong>Away mode active for this room:</strong> Temperature while away; the switch sets only this room to away.</li>
               <li><strong>Thermostat control profile:</strong> <em>Standard thermostat</em> – while heating, the valve is set to target plus boost delta so it opens fully. <em>Self-regulating thermostat</em> – the valve gets the target directly and regulates itself; commands are sent at most every 2 minutes.</li>
-              <li><strong>Thermostat calibration offset:</strong> Added to every valve setpoint if the valve always measures too warm or too cold (–5 to +5 °C).</li>
+              <li><strong>Thermostat calibration offset:</strong> Added to every valve setpoint of the room (on top of the single valve's offset) if the valve always measures too warm or too cold (–5 to +5 °C).</li>
               <li><strong>Setpoint reconciliation:</strong> If a valve does not take the sent setpoint, it is sent again up to two times. Valves with an upper limit (e.g. max. 28 °C) are detected.</li>
               <li><strong>Heating circuit:</strong> See “Heating circuits”.</li>
               <li><strong>Area ID:</strong> Links the room to a Home Assistant area (for “Reload rooms”).</li>

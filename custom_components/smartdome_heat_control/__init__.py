@@ -114,6 +114,7 @@ from .const import (
     DEFAULT_HEAT_PUMP_MIN_ROOMS,
     DEFAULT_HEAT_PUMP_INTERVAL,
     CONF_ROOM_HUMIDITY_SENSOR,
+    CONF_ROOM_VALVE_OFFSETS,
     CONF_WINDOW_OPEN_DELAY,
     CONF_WINDOW_CLOSE_DELAY,
     DEFAULT_WINDOW_OPEN_DELAY,
@@ -361,6 +362,26 @@ def _normalize_extra_thermostats(room: dict[str, Any]) -> list[str]:
     return list(DEFAULT_ROOM_EXTRA_THERMOSTATS)
 
 
+def _normalize_valve_offsets(room: dict[str, Any]) -> dict[str, float]:
+    """Offsets pro Ventil (−5…+5 °C); nur für Ventile, die im Raum eingetragen sind."""
+    source = room.get(CONF_ROOM_VALVE_OFFSETS)
+    if not isinstance(source, dict):
+        return {}
+    valves = {room.get("thermostat") or ""} | set(_normalize_extra_thermostats(room))
+    result: dict[str, float] = {}
+    for entity_id, value in source.items():
+        if entity_id not in valves or not entity_id:
+            continue
+        try:
+            offset = float(value)
+        except (TypeError, ValueError):
+            continue
+        offset = min(5.0, max(-5.0, offset))
+        if offset != 0.0:
+            result[entity_id] = offset
+    return result
+
+
 def _normalize_switch_actuators(room: dict[str, Any]) -> list[str]:
     """Schalter-Aktoren normalisieren (nur switch.* / input_boolean.*)."""
     actuators = room.get(CONF_ROOM_SWITCH_ACTUATORS)
@@ -479,6 +500,7 @@ def _normalize_rooms(rooms: Any) -> dict[str, dict[str, Any]]:
             CONF_ROOM_THERMOSTAT_OFFSET: float(
                 room.get(CONF_ROOM_THERMOSTAT_OFFSET, DEFAULT_ROOM_THERMOSTAT_OFFSET)
             ),
+            CONF_ROOM_VALVE_OFFSETS: _normalize_valve_offsets(room),
             CONF_ROOM_ORDER: int(room.get(CONF_ROOM_ORDER, 0)),
             CONF_ROOM_HEATING_MODE: room.get(CONF_ROOM_HEATING_MODE, ""),
             CONF_ROOM_CLIMATE_ENTITY: str(room.get(CONF_ROOM_CLIMATE_ENTITY, "")),

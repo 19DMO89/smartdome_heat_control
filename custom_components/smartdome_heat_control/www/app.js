@@ -232,6 +232,9 @@ const I18N = {
     room_area_id: "Area ID",
     room_thermostat: "Radiator valve",
     room_extra_thermostats: "Additional radiator valves",
+    valve_offset_label: "Offset of this valve in °C (−1 = heats less, +1 = heats more)",
+    valve_offset_hint:
+      "The number next to a valve shifts only that valve compared to the others, e.g. −1 = set 1 °C lower, so it heats less. Empty = 0.",
     add_extra_thermostat: "Add radiator valve",
     room_switch_actuators: "Switch actuators (relay, e.g. floor heating)",
     add_switch_actuator: "Add switch actuator",
@@ -543,6 +546,9 @@ const I18N = {
     room_area_id: "Area-ID",
     room_thermostat: "Heizkörperventil",
     room_extra_thermostats: "Weitere Heizkörperventile",
+    valve_offset_label: "Offset dieses Ventils in °C (−1 = heizt weniger, +1 = heizt mehr)",
+    valve_offset_hint:
+      "Die Zahl neben einem Ventil verschiebt nur dieses Ventil gegenüber den anderen, z. B. −1 = 1 °C niedriger gestellt, heizt also weniger. Leer = 0.",
     add_extra_thermostat: "Heizkörperventil hinzufügen",
     room_switch_actuators: "Schalter-Aktoren (Relais, z. B. Fußbodenheizung)",
     add_switch_actuator: "Schalter-Aktor hinzufügen",
@@ -1116,6 +1122,17 @@ function normalizeRoom(roomId, room) {
     })(),
     control_profile: normalizeControlProfile(room?.control_profile),
     thermostat_offset: normalizeNumber(room?.thermostat_offset, 0.0),
+    valve_offsets: (() => {
+      const source = room?.valve_offsets && typeof room.valve_offsets === "object" ? room.valve_offsets : {};
+      const result = {};
+      for (const [entityId, value] of Object.entries(source)) {
+        const number = Number(value);
+        if (entityId && Number.isFinite(number) && number !== 0) {
+          result[entityId] = Math.min(5, Math.max(-5, number));
+        }
+      }
+      return result;
+    })(),
     circuit_id: typeof room?.circuit_id === "string" ? room.circuit_id : "",
     target_day: normalizeNumber(room?.target_day, 21.0),
     target_night: normalizeNumber(room?.target_night, 18.0),
@@ -2515,7 +2532,27 @@ function updateExtraThermostatLive(row, roomId) {
   }
 }
 
-function appendExtraThermostatRow(listEl, roomId, thermostatId) {
+function valveOffsetInput(value) {
+  const input = document.createElement("input");
+  input.type = "number";
+  input.className = "room-valve-offset";
+  input.min = "-5";
+  input.max = "5";
+  input.step = "0.5";
+  input.placeholder = "±0";
+  input.title = t("valve_offset_label");
+  input.setAttribute("aria-label", t("valve_offset_label"));
+  const number = Number(value);
+  input.value = Number.isFinite(number) && number !== 0 ? String(number) : "";
+  return input;
+}
+
+function readValveOffset(input) {
+  const value = normalizeOptionalNumber(input?.value);
+  return value === null ? 0 : Math.min(5, Math.max(-5, value));
+}
+
+function appendExtraThermostatRow(listEl, roomId, thermostatId, offset = 0) {
   const pickerId = nextListPickerId(`room_${roomId}_extra_thermostat`);
 
   const row = document.createElement("div");
@@ -2540,6 +2577,7 @@ function appendExtraThermostatRow(listEl, roomId, thermostatId) {
 
   row.appendChild(pickerContainer);
   row.appendChild(live);
+  row.appendChild(valveOffsetInput(offset));
   row.appendChild(removeBtn);
   listEl.appendChild(row);
 
@@ -2618,7 +2656,10 @@ function createRoomCard(roomId, room) {
           <span>${escapeHtml(t("room_thermostat"))}</span>
           <span class="label-live room-thermostat-live"></span>
         </label>
-        <div class="room-thermostat-picker"></div>
+        <div class="room-valve-main-row">
+          <div class="room-thermostat-picker"></div>
+          <span class="room-valve-main-offset-slot"></span>
+        </div>
       </div>
 
       <div class="field full">
@@ -2627,6 +2668,7 @@ function createRoomCard(roomId, room) {
         <button type="button" class="ghost room-add-thermostat-btn" style="width:100%; margin-top:6px; font-size:13px;">
           + ${escapeHtml(t("add_extra_thermostat"))}
         </button>
+        <div style="font-size:12px; color:var(--muted); margin-top:4px;">${escapeHtml(t("valve_offset_hint"))}</div>
       </div>
 
       <div class="field full">
@@ -2931,8 +2973,16 @@ function createRoomCard(roomId, room) {
     ? room.extra_thermostats
     : [];
 
+  const valveOffsets = room.valve_offsets || {};
+  const mainOffsetSlot = wrapper.querySelector(".room-valve-main-offset-slot");
+  if (mainOffsetSlot) {
+    const mainOffset = valveOffsetInput(valveOffsets[room.thermostat]);
+    mainOffset.classList.add("room-main-valve-offset");
+    mainOffsetSlot.replaceWith(mainOffset);
+  }
+
   for (const thermostatId of initialExtraThermostats) {
-    appendExtraThermostatRow(extraThermostatsList, roomId, thermostatId);
+    appendExtraThermostatRow(extraThermostatsList, roomId, thermostatId, valveOffsets[thermostatId]);
   }
 
   wrapper.querySelector(".room-add-thermostat-btn").addEventListener("click", () => {
@@ -3820,6 +3870,18 @@ function collectFormState() {
       extra_thermostats: [...node.querySelectorAll(".room-extra-thermostat-row")].map(
         (row) => getEntityPickerValue(row.dataset.thermostatPickerId)
       ).filter(Boolean),
+      valve_offsets: (() => {
+        const offsets = {};
+        const mainId = getEntityPickerValue(`room_${roomId}_thermostat_picker`);
+        const mainOffset = readValveOffset(node.querySelector(".room-main-valve-offset"));
+        if (mainId && mainOffset) offsets[mainId] = mainOffset;
+        node.querySelectorAll(".room-extra-thermostat-row").forEach((row) => {
+          const id = getEntityPickerValue(row.dataset.thermostatPickerId);
+          const offset = readValveOffset(row.querySelector(".room-valve-offset"));
+          if (id && offset) offsets[id] = offset;
+        });
+        return offsets;
+      })(),
       switch_actuators: [...node.querySelectorAll(".room-switch-actuator-row")].map(
         (row) => getEntityPickerValue(row.dataset.switchPickerId)
       ).filter(Boolean),
@@ -3918,6 +3980,7 @@ function addRoom() {
     window_sensors: [],
     control_profile: "standard",
     thermostat_offset: 0.0,
+    valve_offsets: {},
     circuit_id: "",
     target_day: normalizeNumber(els.globalTargetDay?.value, DEFAULTS.global_target_day),
     target_night: normalizeNumber(els.globalTargetNight?.value, DEFAULTS.global_target_night),
@@ -4903,7 +4966,7 @@ async function setupLiveUpdates() {
 
 // ─── −/+ stepper for temperature inputs ──────────────────────────────────────
 const STEPPER_SELECTOR =
-  'input[type="number"][step="0.5"]:not(.schedule-block-temp-input)';
+  'input[type="number"][step="0.5"]:not(.schedule-block-temp-input):not(.room-valve-offset)';
 
 function enhanceNumberStepper(input) {
   if (input.closest(".num-stepper")) return;
