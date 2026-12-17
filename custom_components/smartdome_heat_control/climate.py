@@ -176,6 +176,9 @@ class SmartdomeRoomClimate(ClimateEntity):
             )
 
         value = min(MAX_TEMP, max(MIN_TEMP, float(temperature)))
+        # Wer hier einen Sollwert setzt, will ihn auch am Ventil sehen – auch
+        # wenn er dem bisherigen Wert entspricht: Handverstellung beenden.
+        controller.clear_manual_override(self._room_id, evaluate=False)
         apply_room_config_update(
             self.hass, self._entry, self._room_id, {key: value}
         )

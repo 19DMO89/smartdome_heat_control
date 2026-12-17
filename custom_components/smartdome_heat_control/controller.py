@@ -350,8 +350,10 @@ class SmartHeatingController:
             config.get("heating_mode"),
             config.get("enabled"),
         )
+        automatic_targets = self._automatic_targets_of_manual_rooms()
         self.config = config
         self._apply_config_defaults()
+        self._end_manual_overrides_on_target_change(automatic_targets)
         # Speichern setzt nur gesendete Befehle zurück, damit die neue Config
         # sofort greift. Heizzustand und Fensterpause der Räume bleiben erhalten.
         self._reset_room_cycles()
@@ -954,14 +956,55 @@ class SmartHeatingController:
             return target
         return float(override["target"])
 
-    def clear_manual_override(self, room_id: str | None = None) -> None:
+    def clear_manual_override(
+        self, room_id: str | None = None, evaluate: bool = True
+    ) -> None:
         """Manuelle Übersteuerung beenden (ein Raum oder alle)."""
         if room_id:
             self._manual_overrides.pop(room_id, None)
         else:
             self._manual_overrides.clear()
-        if self._enabled:
+        if evaluate and self._enabled:
             self._evaluate()
+
+    def _automatic_targets_of_manual_rooms(self) -> dict[str, float]:
+        """Automatik-Sollwert der Räume, die gerade von Hand verstellt sind."""
+        targets: dict[str, float] = {}
+        for room_id, room in self._active_rooms().items():
+            if room_id not in self._manual_overrides:
+                continue
+            try:
+                targets[room_id] = float(self._effective_target_for_room(room))
+            except (TypeError, ValueError):
+                continue
+        return targets
+
+    def _end_manual_overrides_on_target_change(
+        self, previous_targets: dict[str, float]
+    ) -> None:
+        """Handverstellung beenden, wenn in der Integration die gerade gültige
+        Raumtemperatur geändert wurde (Panel, Raum-Entität, Dienst).
+
+        Andere Änderungen (Name, Sensoren, Modus …) lassen sie bestehen.
+        """
+        rooms = self._active_rooms()
+        for room_id, previous in previous_targets.items():
+            room = rooms.get(room_id)
+            if room is None or room_id not in self._manual_overrides:
+                continue
+            try:
+                current = float(self._effective_target_for_room(room))
+            except (TypeError, ValueError):
+                continue
+            if abs(current - previous) < 0.01:
+                continue
+            self._manual_overrides.pop(room_id, None)
+            _LOGGER.info(
+                "Raum %s: Temperatur in der Integration auf %.1f °C geändert – "
+                "Handverstellung beendet",
+                room.get("label", room_id),
+                current,
+            )
 
     def _is_night_for_room(self, room: dict[str, Any]) -> bool:
         """Raumbezogene Tag-/Nacht-Zeit prüfen."""
